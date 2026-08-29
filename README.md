@@ -863,11 +863,10 @@ Add an appropriate open-source license if the project is released publicly under
 </p>
 
 <p align="center">
-  <a href="www.linkedin.com/in/sauravpandey56">
+  <a href="https://www.linkedin.com/in/sauravpandey56" target="_blank">
     <img src="https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="Connect on LinkedIn">
   </a>
 </p>
-
 <p align="center">
   Building full-stack applications with a focus on scalable architecture, clean code, and real-world engineering practices.
 </p>
