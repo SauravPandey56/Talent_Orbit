@@ -1,141 +1,249 @@
 # 🚀 TalentOrbit — Job Portal SaaS
 
-> A production-style **MERN Job Portal SaaS** designed for Candidates, Recruiters, and Administrators.
+<p align="center">
+  A production-oriented full-stack job portal connecting Candidates, Recruiters, and Administrators through role-based workflows.
+</p>
 
-TalentOrbit provides a complete platform for discovering jobs, managing applications, recruiting candidates, and administering the overall system through role-based dashboards.
+<p align="center">
 
----
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=white" alt="React" />
 
-## ✨ Overview
+  <img src="https://img.shields.io/badge/Node.js-Backend-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js" />
 
-TalentOrbit is a full-stack job portal built with the **MERN stack**.
+  <img src="https://img.shields.io/badge/Express.js-API-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express" />
 
-The application supports three primary user roles:
+  <img src="https://img.shields.io/badge/MongoDB-Database-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
 
-- 👤 **Candidate** — discover jobs, apply, save jobs, manage profile and applications
-- 🏢 **Recruiter** — create and manage job postings, review applicants, and manage hiring workflows
-- 🛡️ **Admin** — manage users, recruiters, jobs, applications, reports, analytics, moderation, and system settings
+  <img src="https://img.shields.io/badge/Tailwind_CSS-Styling-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
 
-The project focuses on building a complete real-world workflow rather than a simple CRUD application.
+  <img src="https://img.shields.io/badge/JWT-Authentication-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white" alt="JWT" />
 
----
-
-## 🛠️ Tech Stack
-
-### Frontend
-
-- React 19
-- Vite
-- React Router
-- Axios
-- Tailwind CSS
-- Lucide React
-- React Hot Toast
-- Recharts
-
-### Backend
-
-- Node.js
-- Express.js
-- MongoDB
-- Mongoose
-- JWT
-- bcryptjs
-- Multer
-- Zod
-- express-validator
-- Helmet
-- express-rate-limit
-- cookie-parser
-- Morgan
-
-### Development
-
-- Git
-- GitHub
-- npm
-- Nodemon
+</p>
 
 ---
 
-# 🌟 Key Features
+# 📌 Overview
+
+**TalentOrbit** is a full-stack **Job Portal SaaS application** built using the MERN stack.
+
+The platform is designed around three primary roles:
+
+- 👤 **Candidate**
+- 🏢 **Recruiter**
+- 🛡️ **Administrator**
+
+Instead of being limited to basic CRUD operations, the project implements complete real-world workflows including:
+
+- Authentication
+- Role-based authorization
+- Job discovery
+- Job search and filtering
+- Job applications
+- Resume uploads
+- Saved jobs
+- Recruiter job management
+- Applicant management
+- Admin moderation
+- Analytics
+- Notifications
+- Activity tracking
+- AI-powered chat
+
+The goal is to simulate the architecture and workflows of a modern recruitment platform.
+
+---
+
+# 🎯 Project Goals
+
+The main goal of TalentOrbit is to build a **production-oriented full-stack application** while gaining practical experience in:
+
+- Frontend engineering
+- Backend development
+- REST API design
+- Database modeling
+- Authentication
+- Authorization
+- File handling
+- Security
+- Role-based systems
+- Dashboard development
+- Data visualization
+- AI integration
+- Real-world application architecture
+
+---
+
+# ✨ Key Features
 
 ## 🔐 Authentication & Authorization
 
-- User registration and login
+- User registration
+- User login
 - JWT-based authentication
-- Secure password hashing with bcrypt
+- Password hashing using bcrypt
 - Role-based access control
 - Protected routes
-- Candidate, Recruiter, and Admin permissions
+- Protected API endpoints
+- Candidate permissions
+- Recruiter permissions
+- Admin permissions
+- Secure cookie handling
 
 ---
 
-## 👤 Candidate Features
+# 👤 Candidate Features
 
-- Candidate registration and login
-- Candidate profile management
+Candidates can use TalentOrbit to discover opportunities and manage their entire job-search workflow.
+
+### Job Discovery
+
 - Browse available jobs
 - Search jobs
 - Filter jobs
-- Job pagination
+- Pagination
 - View detailed job information
+- View company information
+
+### Applications
+
 - Apply for jobs
 - Upload resume
 - Track applications
+- View application status
+- Manage application history
+
+### Saved Jobs
+
 - Save jobs
+- Remove saved jobs
 - View saved jobs
+
+### Profile
+
+- Manage candidate profile
+- Update personal information
+- Manage professional information
+- Upload resume
+
+### Dashboard
+
+Candidate dashboard provides access to:
+
+- Applications
+- Saved jobs
+- Profile
 - Notifications
-- Candidate dashboard
+- Job discovery
 
 ---
 
-## 🏢 Recruiter Features
+# 🏢 Recruiter Features
 
-- Recruiter authentication
-- Recruiter dashboard
+Recruiters can manage their complete hiring workflow.
+
+### Job Management
+
 - Create job postings
 - Edit job postings
 - Delete job postings
-- Manage recruiter jobs
+- View posted jobs
+- Manage job details
+- Control job availability
+
+### Applicant Management
+
 - View applicants
-- Review candidate applications
+- Review applications
+- View candidate information
+- Review resumes
 - Shortlist candidates
-- Reject applications
-- Manage recruitment workflow
+- Reject candidates
+- Manage application status
+
+### Recruiter Dashboard
+
+Recruiters can manage:
+
+- Jobs
+- Applicants
+- Applications
+- Recruitment workflow
+- Hiring activity
 
 ---
 
-## 🛡️ Admin Features
+# 🛡️ Admin Features
 
-- Admin authentication
-- Admin dashboard
-- User management
-- Recruiter management
-- Company management
-- Job management
-- Application management
+The Admin dashboard provides centralized control over the platform.
+
+### User Management
+
+- View users
+- Manage users
+- Block users
+- Manage recruiters
+- Manage candidates
+
+### Job Management
+
+- View jobs
+- Manage jobs
+- Deactivate jobs
+- Moderate job postings
+
+### Company Management
+
+- Manage companies
+- Review company information
+
+### Application Management
+
+- Monitor applications
+- Manage application records
+- Review platform activity
+
+### Analytics
+
+- Dashboard statistics
+- User analytics
+- Job analytics
+- Application analytics
+- Recruitment insights
+- Data visualization
+
+### Moderation
+
 - User blocking
 - Job deactivation
-- Moderation
 - Feedback management
-- Reports
-- Analytics
+- Platform moderation
+
+### Administration
+
 - Notifications
 - Activity logs
+- Reports
 - Admin settings
 
 ---
 
-## 📄 Resume Management
+# 📄 Resume Management
 
-Candidates can upload their resumes during the application workflow.
+Candidates can upload resumes as part of the application workflow.
 
-Resume handling is implemented using:
+The backend handles file uploads using **Multer**.
 
 ```text
-Multer
-↓
-PDF Upload
-↓
+Candidate
+     │
+     ▼
+Resume Upload
+     │
+     ▼
+   Multer
+     │
+     ▼
 Backend Storage
+     │
+     ▼
+Application Workflow
