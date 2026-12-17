@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Eye, Ban, Flag, FlagOff, Trash2, ChevronLeft, ChevronRight, RefreshCw, MoreVertical, Briefcase, MapPin } from "lucide-react";
 import toast from "react-hot-toast";
 import { api } from "../utils/api.js";
+import { OrbitLoader } from "../components/motion/MotionPrimitives.jsx";
 
 function useOnClickOutside(ref, handler) {
   useEffect(() => {
@@ -170,7 +171,7 @@ export default function AdminJobs() {
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm whitespace-nowrap">
+          <table className="responsive-table min-w-full text-left text-sm whitespace-nowrap">
             <thead className="border-b border-slate-100 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-6 py-4">Job Title</th>
@@ -185,7 +186,7 @@ export default function AdminJobs() {
               {loading ? (
                 <tr>
                    <td colSpan={6} className="px-6 py-12 text-center">
-                      <RefreshCw className="h-6 w-6 animate-spin text-primary mx-auto" />
+                      <OrbitLoader label="Loading jobs" />
                    </td>
                 </tr>
               ) : items.length === 0 ? (
@@ -197,7 +198,7 @@ export default function AdminJobs() {
               ) : (
                 items.map((j) => (
                   <tr key={j._id} className="transition hover:bg-slate-50/50">
-                    <td className="px-6 py-4">
+                    <td data-label="Job title" className="px-6 py-4">
                       <div className="flex items-center gap-3">
                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
                            <Briefcase className="h-5 w-5" />
@@ -210,21 +211,21 @@ export default function AdminJobs() {
                          </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Company" className="px-6 py-4">
                       <p className="font-medium text-slate-800">{j.recruiterId?.company?.name || "Unknown Co."}</p>
                       <p className="text-xs text-slate-500">by {j.recruiterId?.name || "—"}</p>
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Job type" className="px-6 py-4">
                        <span className="inline-flex items-center rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-500/10">
                          {j.jobType || "Full-time"}
                        </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Applications" className="px-6 py-4">
                        <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
                          {j.applicantCount ?? 0} Applys
                        </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Status" className="px-6 py-4">
                       {j.isFlagged ? (
                          <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold uppercase text-amber-800 tracking-wide ring-1 ring-amber-600/20">Flagged</span>
                       ) : !j.isActive ? (
@@ -235,7 +236,7 @@ export default function AdminJobs() {
                          </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td data-label="Actions" className="px-6 py-4 text-right">
                        <JobActionsDropdown j={j} busy={busy} disable={disable} flag={flag} hardDelete={hardDelete} />
                     </td>
                   </tr>

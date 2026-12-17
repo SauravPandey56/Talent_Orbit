@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Send, Users, Briefcase, BellRing, UserCog } from "lucide-react";
 import toast from "react-hot-toast";
+import OrbitLogo from "../components/OrbitLogo.jsx";
 
 export default function AdminNotifications() {
   const [target, setTarget] = useState("all");
@@ -11,7 +12,6 @@ export default function AdminNotifications() {
   const handleSubmit = (e) => {
     e.preventDefault();
     setSending(true);
-    // Mock backend delay
     setTimeout(() => {
        setSubject("");
        setMessage("");
@@ -67,7 +67,7 @@ export default function AdminNotifications() {
                     </div>
                     {isSelected && (
                       <span className="relative flex h-3 w-3">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                        <span className="absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-30"></span>
                         <span className="relative inline-flex rounded-full h-3 w-3 bg-indigo-600"></span>
                       </span>
                     )}
@@ -124,7 +124,7 @@ export default function AdminNotifications() {
           >
             {sending ? (
                <>
-                 <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                 <OrbitLogo size={16} animated />
                  Dispatching...
                </>
             ) : (

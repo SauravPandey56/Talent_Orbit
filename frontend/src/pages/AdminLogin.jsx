@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import GlassCard from "../components/GlassCard.jsx";
 import toast from "react-hot-toast";
-import { api, setAuthToken } from "../utils/api.js";
+import { api } from "../utils/api.js";
+import { adminPaths } from "../routing/adminPaths.js";
+import { adminLoginFailureMessage, classifyAdminLoginFailure } from "../services/adminLoginDiagnostics.js";
 
 export default function AdminLogin() {
   const nav = useNavigate();
@@ -15,14 +17,20 @@ export default function AdminLogin() {
     setBusy(true);
     try {
       const res = await api.post("/admin-auth/login", { username, password });
-      // reuse same auth storage shape as AuthContext
-      localStorage.setItem("jp_auth_v1", JSON.stringify({ token: res.data.token, user: res.data.user }));
-      setAuthToken(res.data.token);
+      localStorage.setItem("jp_admin_token", res.data.token);
+      localStorage.setItem("jp_admin_user", JSON.stringify(res.data.user));
       toast.success("Admin authenticated");
-      nav("/admin");
-      window.location.reload(); // ensure context picks up localStorage
+      nav(adminPaths.base);
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Login failed");
+      const category = await classifyAdminLoginFailure(err, api.defaults.baseURL);
+      if (import.meta.env.DEV) {
+        console.error("[admin-login] request failed", {
+          category,
+          status: err?.response?.status,
+          code: err?.code,
+        });
+      }
+      toast.error(adminLoginFailureMessage(category));
     } finally {
       setBusy(false);
     }
@@ -31,24 +39,26 @@ export default function AdminLogin() {
   return (
     <div className="mx-auto max-w-md px-4 py-10">
       <GlassCard className="p-6">
-        <h2 className="text-xl font-semibold">Admin Panel Login</h2>
-        <p className="mt-1 text-sm text-slate-200">
+        <h2 className="text-xl font-semibold text-[var(--text-main)]">Admin Panel Login</h2>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">
           This page is separate from regular user login.
         </p>
         <form className="mt-4 space-y-3" onSubmit={submit}>
           <div>
-            <label className="text-sm text-slate-200">Username</label>
+            <label htmlFor="admin-username" className="text-sm font-medium text-[var(--text-main)]">Username</label>
             <input
-              className="mt-1 w-full rounded-xl bg-slate-900/60 border-white/10"
+              id="admin-username"
+              className="input-field mt-1"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
             />
           </div>
           <div>
-            <label className="text-sm text-slate-200">Password</label>
+            <label htmlFor="admin-password" className="text-sm font-medium text-[var(--text-main)]">Password</label>
             <input
-              className="mt-1 w-full rounded-xl bg-slate-900/60 border-white/10"
+              id="admin-password"
+              className="input-field mt-1"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               type="password"
@@ -57,7 +67,7 @@ export default function AdminLogin() {
           </div>
           <button
             disabled={busy}
-            className="w-full rounded-xl bg-sky-500 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+            className="btn-primary mt-2"
           >
             {busy ? "Signing in..." : "Sign in as admin"}
           </button>

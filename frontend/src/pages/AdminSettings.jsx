@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Settings, Shield, Bell, Briefcase, Save, Globe, Lock, Mail, Users } from "lucide-react";
 import toast from "react-hot-toast";
+import OrbitLogo from "../components/OrbitLogo.jsx";
 
 export default function AdminSettings() {
   const [activeTab, setActiveTab] = useState("general");
@@ -33,7 +34,7 @@ export default function AdminSettings() {
            onClick={handleSave}
            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50"
         >
-           {saving ? <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="h-4 w-4" />}
+           {saving ? <OrbitLogo size={16} animated /> : <Save className="h-4 w-4" />}
            Save Changes
         </button>
       </div>
@@ -62,7 +63,7 @@ export default function AdminSettings() {
          {/* Settings Panel */}
          <div className="flex-1 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm min-h-[500px]">
            {activeTab === "general" && (
-             <div className="space-y-8 animate-in fade-in duration-300">
+             <div className="space-y-8 animate-in fade-in duration-180">
                 <div>
                    <h2 className="text-lg font-bold text-slate-900">General Appearance</h2>
                    <p className="text-sm text-slate-500 mt-1">Basic details about your SaaS application.</p>
@@ -90,7 +91,7 @@ export default function AdminSettings() {
            )}
 
            {activeTab === "security" && (
-             <div className="space-y-8 animate-in fade-in duration-300">
+             <div className="space-y-8 animate-in fade-in duration-180">
                 <div>
                    <h2 className="text-lg font-bold text-slate-900">Security & Authentication</h2>
                    <p className="text-sm text-slate-500 mt-1">Manage session controls and administrator roles.</p>
@@ -122,7 +123,7 @@ export default function AdminSettings() {
            )}
 
            {activeTab === "jobs" && (
-             <div className="space-y-8 animate-in fade-in duration-300">
+             <div className="space-y-8 animate-in fade-in duration-180">
                 <div>
                    <h2 className="text-lg font-bold text-slate-900">Platform Limits</h2>
                    <p className="text-sm text-slate-500 mt-1">Set thresholds for recruiters and job listings.</p>
@@ -145,7 +146,7 @@ export default function AdminSettings() {
            )}
 
            {activeTab === "notifications" && (
-             <div className="space-y-8 animate-in fade-in duration-300">
+             <div className="space-y-8 animate-in fade-in duration-180">
                 <div>
                    <h2 className="text-lg font-bold text-slate-900">Email Notifications</h2>
                    <p className="text-sm text-slate-500 mt-1">Configure admin alerts and automated dispatches.</p>

@@ -1,18 +1,10 @@
+@import "./theme.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --app-bg-gradient: linear-gradient(135deg, #f8fafc, #eef2ff);
-    --card-bg: #ffffff;
-    --card-bg-opacity: rgba(255, 255, 255, 0.8);
-    --text-main: #0f172a;
-    --text-muted: #64748b;
-    --border-subtle: #e2e8f0;
-    --border-opacity: rgba(255, 255, 255, 0.6);
-  }
-
   html {
     scroll-behavior: smooth;
   }
@@ -21,7 +13,8 @@
     background: var(--app-bg-gradient);
     background-attachment: fixed;
     color: var(--text-main);
-    @apply font-sans antialiased transition-colors duration-300;
+    font-family: var(--font-body);
+    @apply antialiased transition-colors duration-180;
   }
 
   :where(a, button):focus-visible {
@@ -36,20 +29,8 @@
     min-height: 100vh;
   }
 
-  .glass-card {
-    background-color: var(--card-bg-opacity);
-    border-color: var(--border-opacity);
-    @apply rounded-2xl backdrop-blur-md shadow-[0_4px_24px_rgba(0,0,0,0.04)] border transition-all duration-300;
-  }
-
-  .glass-panel {
-    background-color: var(--card-bg-opacity);
-    border-color: var(--border-opacity);
-    @apply rounded-3xl backdrop-blur-xl shadow-sm border transition-all duration-300;
-  }
-
   .hover-card-effect {
-    @apply transition-all duration-300 hover:-translate-y-[5px] hover:shadow-xl hover:shadow-primary/10;
+    @apply transition-colors duration-200 hover:border-primary/30;
   }
 
   .input-field {
@@ -69,14 +50,14 @@
   }
 
   .btn-primary {
-    @apply inline-flex min-h-[2.75rem] w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-small font-semibold text-white shadow-md transition hover:bg-blue-700 hover:shadow-card-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[2.75rem] w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-small font-semibold text-white transition-colors duration-200 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
     background-color: var(--card-bg);
     color: var(--text-main);
     border-color: var(--border-subtle);
-    @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-xl border px-4 py-2.5 text-small font-semibold shadow-sm transition hover:border-primary/30 hover:shadow-md;
+    @apply inline-flex min-h-[2.75rem] items-center justify-center rounded-xl border px-4 py-2.5 text-small font-semibold transition-colors duration-200 hover:border-primary/40;
   }
 
   .skip-link {
@@ -87,130 +68,98 @@
     background-color: var(--card-bg);
     border-color: var(--border-subtle);
     color: var(--text-main);
-    @apply rounded-2xl border p-6 shadow-card transition duration-300 hover:-translate-y-0.5 hover:border-primary/20 hover:shadow-card-hover;
+    @apply rounded-xl border p-6 shadow-card transition-colors duration-200 hover:border-primary/35;
   }
 
   .section-y {
     @apply py-16 md:py-20;
   }
 
-  /* Scroll-reveal: motion only (no opacity hide — prevents “blank page” if observer is late) */
-  .reveal {
-    @apply translate-y-3 opacity-100 transition-[transform,opacity] duration-700 ease-out;
-  }
-
-  .reveal.reveal-visible {
-    @apply translate-y-0;
-  }
-
-  /* Landing: ambient mesh + floating blobs (Home only) */
+  /* Landing page layout */
   .home-landing {
     @apply relative isolate;
   }
 
-  .home-landing__glow {
-    @apply pointer-events-none absolute inset-0 -z-10 overflow-hidden;
-  }
-
-  .home-blob {
-    @apply absolute rounded-full opacity-[0.42] blur-3xl animate-home-blob;
-    will-change: transform;
-  }
-
-  .home-blob--1 {
-    @apply -left-20 top-0 h-[min(42vw,28rem)] w-[min(42vw,28rem)] bg-gradient-to-br from-primary/30 to-indigo-400/25;
-    animation-delay: 0s;
-  }
-
-  .home-blob--2 {
-    @apply right-[-10%] top-1/3 h-[min(38vw,22rem)] w-[min(38vw,22rem)] bg-gradient-to-bl from-violet-400/25 to-sky-300/20;
-    animation-delay: -7s;
-    animation-duration: 28s;
-  }
-
-  .home-blob--3 {
-    @apply bottom-0 left-1/3 h-[min(50vw,20rem)] w-[min(55vw,24rem)] bg-gradient-to-tr from-blue-200/30 to-transparent;
-    animation-delay: -14s;
-    animation-duration: 26s;
-  }
-
-  /* Hero staggered entrance */
-  .hero-in {
-    @apply opacity-0;
-    animation: hero-in 0.8s ease-out forwards;
-  }
-
-  .hero-in-1 {
-    animation-delay: 0.06s;
-  }
-
-  .hero-in-2 {
-    animation-delay: 0.14s;
-  }
-
-  .hero-in-3 {
-    animation-delay: 0.22s;
-  }
-
-  .hero-in-4 {
-    animation-delay: 0.3s;
-  }
-
-  /* Cards: extra lift on marketing sections */
+  /* Small border-only hover on category links. */
   .home-card {
-    @apply transition duration-300 ease-out hover:-translate-y-1 hover:shadow-card-hover;
-  }
-
-  .home-card:active {
-    @apply translate-y-0 scale-[0.99];
+    @apply transition-colors duration-200 hover:border-primary/40;
   }
 
   /* Floating chat launcher */
   .chat-launcher-pulse {
     @apply relative animate-chat-pulse;
   }
-}
 
-@keyframes hero-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
+  .nav-glass {
+    background-color: var(--card-bg);
+    background-color: color-mix(in srgb, var(--card-bg) 94%, transparent);
+    border-bottom: 1px solid var(--border-subtle);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  @supports (backdrop-filter: blur(8px)) {
+    .nav-glass { backdrop-filter: blur(8px); }
   }
+
+
+/* Shared interaction feedback. Only transform and opacity are animated. */
+button, a, [role="button"], .press-feedback {
+  transition-duration: var(--motion-fast, 120ms);
+}
+button:active:not(:disabled), a:active, [role="button"]:active, .press-feedback:active {
+  transform: scale(0.98);
+  transition-duration: var(--motion-fast, 120ms);
+}
+.press-feedback { transform-origin: center; }
+.bookmark-icon { transition: transform var(--motion-fast, 120ms) var(--motion-easing), fill var(--motion-fast, 120ms) var(--motion-easing); }
+.bookmark-icon.is-saved { animation: bookmark-pop var(--motion-fast, 120ms) var(--motion-easing) both; }
+@keyframes bookmark-pop { 0% { transform: scale(1); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.theme-icon { display: inline-block; transition: transform var(--motion-standard, 180ms) var(--motion-easing); }
+.theme-icon.is-rotated { transform: rotate(180deg); }
+.success-button.status-error { background-color: var(--color-danger); border-color: var(--color-danger); color: white; }
+.route-motion-frame { display: grid; }
+.duration-180 { transition-duration: var(--motion-standard, 180ms) !important; }
+.route-motion-frame > * { grid-area: 1 / 1; min-width: 0; }
+.motion-scrim { background: rgb(15 23 42 / 58%); }
+@supports (backdrop-filter: blur(1px)) {
+  .motion-scrim { backdrop-filter: blur(8px); }
+}
+.nav-underline { position: relative; text-decoration: none; }
+.nav-underline::after {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  height: 1px;
+  background: var(--color-emerald);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-standard, 180ms) var(--motion-easing);
+}
+.nav-underline:hover::after, .nav-underline:focus-visible::after, .nav-underline[aria-current="page"]::after { transform: scaleX(1); }
+input:focus-visible, select:focus-visible, textarea:focus-visible, .input-field:focus {
+  border-color: var(--color-emerald);
+  transition: border-color var(--motion-standard, 180ms) var(--motion-easing), box-shadow var(--motion-standard, 180ms) var(--motion-easing);
+}
+@keyframes filter-chip-show { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+.filter-chip-enter { animation: filter-chip-show var(--motion-fast, 120ms) var(--motion-easing) both; }
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled), a:active, [role="button"]:active, .press-feedback:active,
+  .nav-underline::after, .bookmark-icon, .theme-icon { transform: none !important; transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
 
-@keyframes gradient-x {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
+  @media (max-width: 639px) {
+    .responsive-table { display: block; width: 100%; min-width: 0 !important; }
+    .responsive-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .responsive-table tbody { display: grid; gap: 0.75rem; }
+    .responsive-table tbody tr { display: grid; border: 1px solid var(--border-subtle); border-radius: var(--radius-card); background: var(--card-bg); padding: 0.5rem; box-shadow: var(--shadow-soft); }
+    .responsive-table tbody td { display: grid; grid-template-columns: minmax(5.5rem, 0.4fr) minmax(0, 1fr); align-items: start; gap: 0.6rem; padding: 0.65rem 0.4rem; border-bottom: 1px solid var(--border-subtle); text-align: left !important; white-space: normal; }
+    .responsive-table tbody td::before { content: attr(data-label); color: var(--text-muted); font-size: 0.75rem; font-weight: 600; }
+    .responsive-table tbody td[colspan] { display: block; border: 0; }
+    .responsive-table tbody td[colspan]::before { content: none; }
+    .responsive-table tbody td:last-child { border-bottom: 0; }
+  }
+
+  h1, .hero-heading { font-family: var(--font-display); }
 }
 
-.animate-gradient-x {
-  animation: gradient-x 15s ease infinite;
-  background-size: 200% 200%;
-}
-
-@keyframes bg-shift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-.animate-bg-shift {
-  animation: bg-shift 20s ease infinite;
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-30px) scale(1.05); }
-}
-
-.animate-float-slow {
-  animation: float 18s ease-in-out infinite;
-}
-
-.animate-float-medium {
-  animation: float 12s ease-in-out infinite;
-}

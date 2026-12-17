@@ -3,16 +3,21 @@ import { Link } from "react-router-dom";
 import GlassCard from "../components/GlassCard.jsx";
 import { api } from "../utils/api.js";
 import toast from "react-hot-toast";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import { Skeleton } from "../components/ui/index.jsx";
 
 export default function RecruiterJobs() {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const load = () => {
     setLoading(true);
+    setLoadError(false);
     api
       .get("/jobs/mine")
       .then((res) => setJobs(res.data.jobs || []))
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
   };
 
@@ -39,9 +44,11 @@ export default function RecruiterJobs() {
         </Link>
       </div>
       {loading ? (
-        <GlassCard className="p-6">Loading...</GlassCard>
+        <div className="grid gap-3">{[1, 2, 3].map((n) => <Skeleton key={n} className="h-28 w-full" />)}</div>
+      ) : loadError ? (
+        <GlassCard className="p-6 text-center" role="alert">Could not load jobs. <button className="btn-secondary ml-3" onClick={load}>Retry</button></GlassCard>
       ) : jobs.length === 0 ? (
-        <GlassCard className="p-6">No jobs yet.</GlassCard>
+        <EmptyState title="No jobs yet" description="Create your first listing to start receiving applications." actionLabel="Create a job" onAction={() => { window.location.href = "/recruiter/jobs/new"; }} />
       ) : (
         <div className="grid gap-3">
           {jobs.map((j) => (

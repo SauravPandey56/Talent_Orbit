@@ -3,8 +3,10 @@ import { Link, useParams } from "react-router-dom";
 import GlassCard from "../components/GlassCard.jsx";
 import { api } from "../utils/api.js";
 import toast from "react-hot-toast";
-
-const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
+import { openResume } from "../services/fileService.js";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import { Skeleton } from "../components/ui/index.jsx";
+import Avatar from "../components/ui/Avatar.jsx";
 
 const STATUS_OPTIONS = [
   { value: "applied", label: "Applied" },
@@ -20,9 +22,10 @@ const badge = (status) => {
     applied: "bg-sky-500/15 text-sky-200 border-sky-500/30",
     under_review: "bg-slate-500/15 text-slate-200 border-slate-500/30",
     shortlisted: "bg-emerald-500/15 text-emerald-200 border-emerald-500/30",
-    interview: "bg-violet-500/15 text-violet-200 border-violet-500/30",
+    interview: "bg-emerald-50 text-emerald-800 border-emerald-200",
     rejected: "bg-rose-500/15 text-rose-200 border-rose-500/30",
     selected: "bg-emerald-600/20 text-emerald-100 border-emerald-500/40",
+    withdrawn: "bg-slate-500/15 text-slate-200 border-slate-500/30",
   };
   return (
     <span className={`rounded-full border px-2 py-0.5 text-xs ${map[status] || "border-white/10 bg-white/5"}`}>
@@ -36,12 +39,15 @@ export default function RecruiterApplicants() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [loadError, setLoadError] = useState(false);
 
   const load = () => {
     setLoading(true);
+    setLoadError(false);
     api
       .get(`/applications/job/${jobId}`)
       .then((res) => setItems(res.data.applications || []))
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
   };
 
@@ -75,20 +81,20 @@ export default function RecruiterApplicants() {
         </Link>
       </div>
       {loading ? (
-        <GlassCard className="p-6">Loading...</GlassCard>
+        <div className="grid gap-3">{[1, 2, 3].map((n) => <Skeleton key={n} className="h-32 w-full" />)}</div>
+      ) : loadError ? (
+        <GlassCard className="p-6 text-center" role="alert">Could not load applicants. <button className="btn-secondary ml-3" onClick={load}>Retry</button></GlassCard>
       ) : items.length === 0 ? (
-        <GlassCard className="p-6">No applicants yet.</GlassCard>
+        <EmptyState title="No applicants yet" description="Applicants will appear here when candidates apply to this job." actionLabel="Back to jobs" onAction={() => { window.location.href = "/recruiter/jobs"; }} />
       ) : (
         <div className="grid gap-3">
           {items.map((a) => {
-            const resumePath = a.candidateId?.resume?.url;
-            const resumeUrl = resumePath ? (resumePath.startsWith("http") ? resumePath : `${API_ORIGIN}${resumePath}`) : null;
+            const resumeFileId = a.resumeFileId || a.candidateId?.resume?.fileId;
             return (
               <GlassCard key={a._id} className="p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="font-medium">{a.candidateId?.name || "Candidate"}</div>
-                    <div className="mt-1 text-xs text-slate-300">{a.candidateId?.email}</div>
+                    <div className="flex items-center gap-3"><Avatar name={a.candidateId?.name} fileId={a.candidateId?.avatarFileId} /><div><div className="font-medium">{a.candidateId?.name || "Candidate"}</div><div className="text-xs text-slate-600">{a.candidateId?.email}</div></div></div>
                     <div className="mt-2 text-xs text-slate-300">
                       Skills: {(a.candidateId?.skills || []).join(", ") || "-"}
                     </div>
@@ -96,15 +102,13 @@ export default function RecruiterApplicants() {
                       Qualification: {a.candidateId?.qualification || "-"}
                     </div>
                     <div className="mt-2">
-                      {resumeUrl ? (
-                        <a
+                      {resumeFileId ? (
+                        <button
                           className="text-sm text-sky-400 hover:text-sky-300"
-                          href={resumeUrl}
-                          target="_blank"
-                          rel="noreferrer"
+                          onClick={() => openResume(resumeFileId).catch((e) => toast.error(e?.response?.data?.message || e.message))}
                         >
                           Download resume
-                        </a>
+                        </button>
                       ) : (
                         <span className="text-sm text-slate-300">No resume</span>
                       )}
@@ -117,7 +121,7 @@ export default function RecruiterApplicants() {
                     </label>
                     <select
                       id={`status-${a._id}`}
-                      disabled={busyId === a._id}
+                      disabled={busyId === a._id || ["withdrawn", "job_closed"].includes(a.status)}
                       value={a.status || "applied"}
                       onChange={(e) => setStatus(a._id, e.target.value)}
                       className="rounded-xl border border-white/15 bg-slate-950/40 px-3 py-2 text-sm text-slate-100 outline-none ring-primary/30 focus:ring-2 disabled:opacity-50"

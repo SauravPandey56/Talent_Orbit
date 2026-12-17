@@ -3,23 +3,27 @@ import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import GlassCard from "../components/GlassCard.jsx";
 import { api } from "../utils/api.js";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import { Skeleton } from "../components/ui/index.jsx";
 
 export default function CandidateSavedJobs() {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
-  useEffect(() => {
+  const load = () => {
     let alive = true;
     setLoading(true);
+    setLoadError(false);
     api
       .get("/users/me/saved-jobs")
       .then((res) => alive && setJobs(res.data.jobs || []))
-      .catch(() => toast.error("Could not load saved jobs"))
+      .catch(() => { if (alive) setLoadError(true); })
       .finally(() => alive && setLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, []);
+    return () => { alive = false; };
+  };
+
+  useEffect(() => load(), []);
 
   const remove = async (id) => {
     try {
@@ -37,14 +41,11 @@ export default function CandidateSavedJobs() {
       <p className="mt-1 text-sm text-slate-600">Roles you bookmarked from search.</p>
 
       {loading ? (
-        <GlassCard className="mt-6 p-8 text-center text-slate-600">Loading…</GlassCard>
+        <div className="mt-6 grid gap-3">{[1, 2, 3].map((n) => <Skeleton key={n} className="h-24 w-full" />)}</div>
+      ) : loadError ? (
+        <GlassCard className="mt-6 p-8 text-center" role="alert"><p>Could not load saved jobs.</p><button type="button" className="btn-secondary mt-4" onClick={load}>Retry</button></GlassCard>
       ) : jobs.length === 0 ? (
-        <GlassCard className="mt-6 p-8 text-center text-slate-600">
-          No saved jobs yet.{" "}
-          <Link to="/jobs" className="font-semibold text-primary hover:underline">
-            Browse jobs
-          </Link>
-        </GlassCard>
+        <div className="mt-6"><EmptyState title="No saved jobs yet" description="Save roles you like and return to them here." actionLabel="Browse jobs" onAction={() => { window.location.href = "/jobs"; }} /></div>
       ) : (
         <ul className="mt-6 space-y-3">
           {jobs.map((j) => (

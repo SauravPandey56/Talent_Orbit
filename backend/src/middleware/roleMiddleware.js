@@ -1,3 +1,5 @@
+import { User } from "../models/User.js";
+
 export function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user) {
@@ -10,5 +12,17 @@ export function requireRole(...roles) {
     }
     next();
   };
+}
+
+export async function requireVerifiedRecruiter(req, res, next) {
+  if (req.user?.role === "admin") return next();
+  if (req.user?.role !== "recruiter") {
+    return res.status(403).json({ code: "RECRUITER_NOT_VERIFIED" });
+  }
+  const user = await User.findById(req.user.id).select("verificationStatus").lean();
+  if (!user || user.verificationStatus !== "approved") {
+    return res.status(403).json({ code: "RECRUITER_NOT_VERIFIED" });
+  }
+  return next();
 }
 

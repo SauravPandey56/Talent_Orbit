@@ -113,7 +113,7 @@ export default function AdminCompanies() {
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm whitespace-nowrap">
+          <table className="responsive-table min-w-full text-left text-sm whitespace-nowrap">
             <thead className="border-b border-slate-100 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-6 py-4">Organization</th>
@@ -134,7 +134,7 @@ export default function AdminCompanies() {
               ) : (
                  filtered.map((company) => (
                    <tr key={company.id} className="transition hover:bg-slate-50/50">
-                     <td className="px-6 py-4">
+                     <td data-label="Organization" className="px-6 py-4">
                        <div className="flex items-center gap-3">
                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 font-bold text-slate-600">
                            {company.name.substring(0, 2).toUpperCase()}
@@ -147,15 +147,15 @@ export default function AdminCompanies() {
                          </div>
                        </div>
                      </td>
-                     <td className="px-6 py-4">
+                     <td data-label="Industry" className="px-6 py-4">
                         <span className="font-medium text-slate-700">{company.industry}</span>
                      </td>
-                     <td className="px-6 py-4">
+                     <td data-label="Active listings" className="px-6 py-4">
                        <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-inset ring-slate-500/10 tabular-nums">
                           {company.jobs} Posts
                        </span>
                      </td>
-                     <td className="px-6 py-4">
+                     <td data-label="Verification" className="px-6 py-4">
                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide ${
                          company.status === "Active" ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20" :
                          "bg-amber-50 text-amber-700 ring-1 ring-amber-600/20"
@@ -164,8 +164,8 @@ export default function AdminCompanies() {
                          {company.status}
                        </span>
                      </td>
-                     <td className="px-6 py-4 text-slate-500 font-medium">{company.joined}</td>
-                     <td className="px-6 py-4 text-right">
+                     <td data-label="Date joined" className="px-6 py-4 text-slate-500 font-medium">{company.joined}</td>
+                     <td data-label="Actions" className="px-6 py-4 text-right">
                         <CompanyActionsDropdown />
                      </td>
                    </tr>

@@ -1,6 +1,6 @@
 export default function GlassCard({ className = "", children }) {
   return (
-    <div className={`glass-card hover-card-effect ${className}`}>
+    <div className={`card-surface ${className}`}>
       {children}
     </div>
   );

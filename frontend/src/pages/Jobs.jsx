@@ -13,13 +13,21 @@ export default function Jobs() {
   const [sp, setSp] = useSearchParams();
   const [data, setData] = useState({ items: [], page: 1, pages: 1, total: 0, limit: 10 });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const [savedSet, setSavedSet] = useState(() => new Set());
+  const [saveFeedback, setSaveFeedback] = useState({});
 
   const q = sp.get("q") || "";
   const skills = sp.get("skills") || "";
   const category = sp.get("category") || "";
   const location = sp.get("location") || "";
   const experience = sp.get("experience") || "";
+  const experienceMin = sp.get("experienceMin") || "";
+  const experienceMax = sp.get("experienceMax") || "";
+  const jobType = sp.get("jobType") || "";
+  const postedWithin = sp.get("postedWithin") || "";
+  const sort = sp.get("sort") || (q ? "relevance" : "newest");
   const minSalary = sp.get("minSalary") || "";
   const maxSalary = sp.get("maxSalary") || "";
   const workMode = sp.get("workMode") || "";
@@ -32,28 +40,35 @@ export default function Jobs() {
       category,
       location,
       experience,
+      experienceMin: experienceMin || undefined,
+      experienceMax: experienceMax || undefined,
+      jobType: jobType || undefined,
+      postedWithin: postedWithin || undefined,
+      sort,
       minSalary: minSalary || undefined,
       maxSalary: maxSalary || undefined,
       workMode: workMode || undefined,
       page,
     }),
-    [q, skills, category, location, experience, minSalary, maxSalary, workMode, page]
+    [q, skills, category, location, experience, experienceMin, experienceMax, jobType, postedWithin, sort, minSalary, maxSalary, workMode, page]
   );
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
+    setLoadError(false);
     api
       .get("/jobs", { params: { ...query, limit: 12 } })
       .then((res) => {
         if (!alive) return;
         setData(res.data);
       })
+      .catch(() => { if (alive) setLoadError(true); })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [query]);
+  }, [query, retryCount]);
 
   const loadSaved = useCallback(async () => {
     if (!isAuthed || user?.role !== "candidate") return;
@@ -78,11 +93,21 @@ export default function Jobs() {
     setSp(next);
   };
 
-  const toggleSave = async (jobId, currentlySaved) => {
+  const filterChips = [
+    ["q", "Keyword", q], ["location", "Location", location], ["skills", "Skills", skills],
+    ["jobType", "Type", jobType], ["experienceMin", "Min years", experienceMin],
+    ["experienceMax", "Max years", experienceMax], ["minSalary", "Min salary", minSalary],
+    ["maxSalary", "Max salary", maxSalary], ["postedWithin", "Posted days", postedWithin], ["experience", "Experience", experience],
+    ["category", "Category", category], ["workMode", "Mode", workMode],
+  ].filter(([, , value]) => value);
+
+  const toggleSave = useCallback(async (jobId, currentlySaved) => {
     if (!isAuthed || user?.role !== "candidate") {
       toast.error("Sign in as a candidate to save jobs");
       return;
     }
+    const key = String(jobId);
+    setSaveFeedback((current) => ({ ...current, [key]: "pending" }));
     try {
       if (currentlySaved) {
         await api.delete(`/users/me/saved-jobs/${jobId}`);
@@ -91,16 +116,26 @@ export default function Jobs() {
           n.delete(String(jobId));
           return n;
         });
-        toast.success("Removed from saved");
+        setSaveFeedback((current) => ({ ...current, [key]: "success" }));
+        window.setTimeout(() => toast.success("Removed from saved"), 180);
       } else {
         await api.post(`/users/me/saved-jobs/${jobId}`);
         setSavedSet((prev) => new Set(prev).add(String(jobId)));
-        toast.success("Saved");
+        setSaveFeedback((current) => ({ ...current, [key]: "success" }));
+        window.setTimeout(() => toast.success("Saved"), 180);
       }
     } catch (e) {
+      setSaveFeedback((current) => ({ ...current, [key]: "error" }));
       toast.error(e?.response?.data?.message || "Could not update");
+    } finally {
+      window.setTimeout(() => setSaveFeedback((current) => {
+        if (!(key in current)) return current;
+        const next = { ...current };
+        delete next[key];
+        return next;
+      }), 750);
     }
-  };
+  }, [isAuthed, user?.role]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 md:py-10">
@@ -119,6 +154,10 @@ export default function Jobs() {
             skills={skills}
             category={category}
             experience={experience}
+            experienceMin={experienceMin}
+            experienceMax={experienceMax}
+            jobType={jobType}
+            postedWithin={postedWithin}
             minSalary={minSalary}
             maxSalary={maxSalary}
             workMode={workMode}
@@ -127,10 +166,28 @@ export default function Jobs() {
         </aside>
 
         <div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              {filterChips.map(([key, label, value]) => (
+                <button key={key} type="button" onClick={() => updateParam(key, "")} className="filter-chip-enter rounded-full border border-[var(--border-subtle)] bg-[var(--card-bg)] px-3 py-1 text-xs font-semibold text-[var(--text-main)] transition-colors hover:border-[var(--color-emerald)]" aria-label={`Remove ${label} filter`}>
+                  {label}: {value} <span aria-hidden="true">×</span>
+                </button>
+              ))}
+              {filterChips.length > 0 && <button type="button" onClick={() => setSp(new URLSearchParams())} className="text-xs font-semibold text-slate-500 underline">Clear filters</button>}
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+              Sort
+              <select value={sort} onChange={(e) => updateParam("sort", e.target.value)} className="rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm">
+                <option value="relevance">Relevance</option><option value="newest">Newest</option><option value="salary">Salary</option>
+              </select>
+            </label>
+          </div>
           {loading ? (
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
               <JobListSkeleton count={6} />
             </div>
+          ) : loadError ? (
+            <GlassCard className="p-8 text-center" role="alert"><p className="font-semibold">Could not load jobs</p><p className="mt-1 text-sm text-slate-600">Check your connection and try again.</p><button type="button" onClick={() => setRetryCount((count) => count + 1)} className="btn-secondary mt-4">Retry</button></GlassCard>
           ) : data.items.length === 0 ? (
             <GlassCard className="p-10 text-center">
               <p className="text-body font-semibold text-dark">No jobs match your filters</p>
@@ -147,6 +204,7 @@ export default function Jobs() {
                   job={job}
                   showSave={isAuthed && user?.role === "candidate"}
                   saved={savedSet.has(String(job._id))}
+                  saveStatus={saveFeedback[String(job._id)] || "idle"}
                   onToggleSave={toggleSave}
                 />
               ))}

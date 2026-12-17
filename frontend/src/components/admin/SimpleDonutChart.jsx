@@ -2,7 +2,7 @@
 export default function SimpleDonutChart({ title, subtitle, data, colors }) {
   const rows = (Array.isArray(data) ? data : []).filter((r) => Number(r.value ?? r.count) > 0);
   const total = rows.reduce((s, r) => s + Number(r.value ?? r.count ?? 0), 0) || 1;
-  const palette = colors || ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#64748b", "#8b5cf6", "#14b8a6"];
+  const palette = colors || ["var(--color-emerald)", "var(--color-ink)", "var(--color-muted)", "var(--color-gold)"];
   let acc = 0;
   const segs = rows.map((r, i) => {
     const v = Number(r.value ?? r.count ?? 0);

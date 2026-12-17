@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../state/AuthContext.jsx";
+import { publicFileUrl } from "../services/fileService.js";
+import Avatar from "./ui/Avatar.jsx";
 
 function initialsFromName(name) {
   if (!name?.trim()) return "?";
@@ -56,7 +58,7 @@ export default function ProfileMenu() {
 
   if (!user) return null;
 
-  const avatarSrc = user.avatarUrl || user.image || user.photoUrl;
+  const avatarSrc = publicFileUrl(user.avatarFileId) || user.image || user.photoUrl;
   const label = roleLabel(user.role);
 
   return (
@@ -67,26 +69,15 @@ export default function ProfileMenu() {
         aria-expanded={open}
         aria-label="Account menu"
         onClick={() => setOpen((o) => !o)}
-        className="group relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200/90 bg-white shadow-sm ring-0 transition duration-200 ease-out hover:scale-[1.06] hover:border-slate-300 hover:shadow-md active:scale-[0.98] md:h-9 md:w-9"
+        className="press-feedback group relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200/90 bg-white shadow-sm ring-0 transition duration-200 ease-out hover:border-slate-300 md:h-9 md:w-9"
       >
-        {avatarSrc ? (
-          <img
-            src={avatarSrc}
-            alt=""
-            className="h-full w-full rounded-full object-cover"
-            referrerPolicy="no-referrer"
-          />
-        ) : (
-          <span className="text-xs font-semibold tracking-tight text-primary" aria-hidden>
-            {initialsFromName(user.name)}
-          </span>
-        )}
+        <Avatar name={user.name} fileId={user.avatarFileId} src={user.image || user.photoUrl} alt="" size="h-full w-full" />
       </button>
 
       <div
         role="menu"
         className={[
-          "origin-top-right transform-gpu rounded-xl border border-slate-200/80 bg-white/95 p-1.5 shadow-lg shadow-slate-900/10 ring-1 ring-slate-900/5 backdrop-blur-md transition-[opacity,transform,visibility] duration-200 ease-out",
+          "origin-top-right transform-gpu rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] p-1.5 shadow-lg shadow-slate-900/10 ring-1 ring-slate-900/5 transition-[opacity,transform,visibility] duration-200 ease-out",
           "max-md:fixed max-md:left-4 max-md:right-4 max-md:top-[4.25rem] max-md:z-[60]",
           "md:absolute md:right-0 md:top-full md:mt-2 md:min-w-[15.5rem] md:w-max md:max-w-[min(18rem,calc(100vw-2rem))]",
           open
@@ -97,11 +88,7 @@ export default function ProfileMenu() {
         <div className="border-b border-slate-100 px-3 pb-3 pt-2">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50 text-sm font-semibold text-primary shadow-inner">
-              {avatarSrc ? (
-                <img src={avatarSrc} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-              ) : (
-                initialsFromName(user.name)
-              )}
+              <Avatar name={user.name} fileId={user.avatarFileId} src={user.image || user.photoUrl} alt="" size="h-full w-full" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-dark">{user.name}</p>
@@ -152,11 +139,6 @@ export default function ProfileMenu() {
           {user.role === "recruiter" || user.role === "admin" ? (
             <NavLink to="/recruiter/jobs" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
               My Jobs
-            </NavLink>
-          ) : null}
-          {user.role === "admin" ? (
-            <NavLink to="/admin" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
-              Admin Panel
             </NavLink>
           ) : null}
           <NavLink to={settingsPath(user.role)} role="menuitem" className={itemClass} onClick={() => setOpen(false)}>

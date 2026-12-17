@@ -1,0 +1,7 @@
+.cache/
+node_modules/
+.env
+uploads/
+coverage/
+dist/
+build/

@@ -141,7 +141,7 @@ const PORTAL_RULES = [
   {
     keywords: ["admin", "moderat", "block user", "analytics", "admin panel"],
     reply:
-      "Admins sign in at /admin/login to manage users, jobs, and site overview. Candidates and recruiters don’t use this area.",
+      "Admin access is restricted to authorized staff. Contact your administrator for the approved sign-in address.",
   },
   {
     keywords: ["tip", "resume tip", "interview", "cover letter"],

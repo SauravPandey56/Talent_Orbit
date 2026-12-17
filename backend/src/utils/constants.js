@@ -11,6 +11,8 @@ export const APPLICATION_STATUS = Object.freeze({
   INTERVIEW: "interview",
   REJECTED: "rejected",
   SELECTED: "selected",
+  JOB_CLOSED: "job_closed",
+  WITHDRAWN: "withdrawn",
 });
 
 export const WORK_MODE = Object.freeze({

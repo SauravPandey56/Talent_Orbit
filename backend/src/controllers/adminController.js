@@ -3,6 +3,7 @@ import { Job } from "../models/Job.js";
 import { Application } from "../models/Application.js";
 import { Feedback, FEEDBACK_STATUS } from "../models/Feedback.js";
 import mongoose from "mongoose";
+import { closeRecruiterJobs } from "../services/recruiterDeletionService.js";
 
 function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -303,7 +304,15 @@ export async function analytics(req, res) {
 }
 
 export async function listRecruiters(req, res) {
-  const recruiters = await User.find({ role: "recruiter" }).sort({ updatedAt: -1 }).lean();
+  const filter = { role: "recruiter" };
+  const status = (req.query.status || "").toString().trim();
+  if (status) {
+    if (!["pending", "approved", "rejected"].includes(status)) {
+      return res.status(400).json({ message: "Invalid verification status" });
+    }
+    filter.verificationStatus = status;
+  }
+  const recruiters = await User.find(filter).sort({ updatedAt: -1 }).lean();
   const ids = recruiters.map((r) => r._id);
   if (!ids.length) return res.json({ recruiters: [] });
 
@@ -329,7 +338,9 @@ export async function listRecruiters(req, res) {
     company: u.company?.name || "",
     jobsPosted: jobMap[String(u._id)] || 0,
     applicants: appMap[String(u._id)] || 0,
-    recruiterVerified: u.recruiterVerified !== false,
+    verificationStatus: u.verificationStatus || "pending",
+    verificationNote: u.verificationNote || "",
+    verifiedAt: u.verifiedAt || null,
     isBlocked: !!u.isBlocked,
     moderationFlagged: !!u.moderationFlagged,
     updatedAt: u.updatedAt,
@@ -344,8 +355,32 @@ export async function verifyRecruiter(req, res) {
   if (!mongoose.isValidObjectId(id)) return res.status(400).json({ message: "Invalid user id" });
   const user = await User.findById(id).lean();
   if (!user || user.role !== "recruiter") return res.status(404).json({ message: "Recruiter not found" });
-  const updated = await User.findByIdAndUpdate(id, { recruiterVerified: true }, { new: true }).lean();
+  const updated = await User.findByIdAndUpdate(id, {
+    verificationStatus: "approved", verificationNote: "", verifiedAt: new Date(), verifiedBy: req.user.id,
+  }, { new: true }).lean();
   return res.json({ user: updated });
+}
+
+export async function updateRecruiterVerification(req, res) {
+  const { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) return res.status(400).json({ message: "Invalid user id" });
+  const status = (req.body?.status || "").toString().trim();
+  const note = (req.body?.note || "").toString().trim();
+  if (!["pending", "approved", "rejected"].includes(status)) {
+    return res.status(400).json({ message: "Invalid verification status" });
+  }
+  if (status === "rejected" && !note) {
+    return res.status(400).json({ message: "A note is required when rejecting a recruiter" });
+  }
+  const recruiter = await User.findOne({ _id: id, role: "recruiter" }).lean();
+  if (!recruiter) return res.status(404).json({ message: "Recruiter not found" });
+  const user = await User.findByIdAndUpdate(id, {
+    verificationStatus: status,
+    verificationNote: note,
+    verifiedAt: status === "pending" ? null : new Date(),
+    verifiedBy: status === "pending" ? null : req.user.id,
+  }, { new: true }).select("-passwordHash").lean();
+  return res.json({ user });
 }
 
 export async function listApplicationsAdmin(req, res) {
@@ -426,7 +461,7 @@ export async function moderationOverview(req, res) {
       .limit(30)
       .populate("recruiterId", "name email company")
       .lean(),
-    User.find({ role: "recruiter", recruiterVerified: false }).sort({ createdAt: -1 }).limit(30).lean(),
+    User.find({ role: "recruiter", verificationStatus: "pending" }).sort({ createdAt: -1 }).limit(30).lean(),
     User.find({ moderationFlagged: true, role: { $ne: "admin" } })
       .sort({ updatedAt: -1 })
       .limit(30)
@@ -509,11 +544,7 @@ export async function deleteUserAdmin(req, res) {
     if (admins <= 1) return res.status(400).json({ message: "Cannot delete the last admin" });
   }
   if (user.role === "recruiter") {
-    const jobs = await Job.find({ recruiterId: id }).select("_id").lean();
-    for (const j of jobs) {
-      await Application.deleteMany({ jobId: j._id });
-      await Job.findByIdAndDelete(j._id);
-    }
+    await closeRecruiterJobs(id);
   }
   await Application.deleteMany({ candidateId: id });
   await User.findByIdAndDelete(id);

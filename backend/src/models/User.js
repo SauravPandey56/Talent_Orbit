@@ -16,8 +16,8 @@ const recruiterCompanySchema = new mongoose.Schema(
     name: { type: String, trim: true },
     description: { type: String, trim: true },
     website: { type: String, trim: true },
-    logoUrl: { type: String, trim: true },
-    bannerUrl: { type: String, trim: true },
+    logoFileId: { type: mongoose.Schema.Types.ObjectId },
+    bannerFileId: { type: mongoose.Schema.Types.ObjectId },
     size: { type: String, trim: true },
     industry: { type: String, trim: true },
     culture: { type: String, trim: true },
@@ -44,8 +44,9 @@ const userSchema = new mongoose.Schema(
       index: true,
     },
     // Generic profile
-    avatarUrl: { type: String, trim: true },
+    avatarFileId: { type: mongoose.Schema.Types.ObjectId },
     headline: { type: String, trim: true },
+    summary: { type: String, trim: true, maxlength: 2000 },
     location: { type: String, trim: true },
     phone: { type: String, trim: true },
     socialLinks: { type: userSocialSchema, default: {} },
@@ -54,14 +55,16 @@ const userSchema = new mongoose.Schema(
     skills: { type: [String], default: [] },
     qualification: { type: String, trim: true },
     preferredCategory: { type: String, trim: true },
+    expectedSalary: { type: Number, min: 0 },
     experience: { type: mongoose.Schema.Types.Mixed, default: [] },
     education: { type: mongoose.Schema.Types.Mixed, default: [] },
     projects: { type: mongoose.Schema.Types.Mixed, default: [] },
     certifications: { type: mongoose.Schema.Types.Mixed, default: [] },
 
     resume: {
-      url: { type: String },
+      fileId: { type: mongoose.Schema.Types.ObjectId },
       originalName: { type: String },
+      fileSize: { type: Number, min: 0 },
       uploadedAt: { type: Date },
     },
 
@@ -76,8 +79,15 @@ const userSchema = new mongoose.Schema(
     },
 
     isBlocked: { type: Boolean, default: false, index: true },
-    /** Recruiters pending admin verification; true/undefined = verified for legacy users */
-    recruiterVerified: { type: Boolean, default: true, index: true },
+    verificationStatus: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: function verificationDefault() { return this.role === "recruiter" ? "pending" : undefined; },
+      index: true,
+    },
+    verificationNote: { type: String, trim: true, maxlength: 1000 },
+    verifiedAt: { type: Date },
+    verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     /** Moderation queue for reported accounts (non-admin) */
     moderationFlagged: { type: Boolean, default: false, index: true },
   },

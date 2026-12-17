@@ -1,9 +1,8 @@
 export default function AdminStatCard({ icon: Icon, label, value, trend }) {
   return (
-    <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-white to-slate-50 border border-slate-200/60 p-5 shadow-sm hover:-translate-y-1 hover:shadow-md transition-all duration-300">
-      <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-indigo-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-xl pointer-events-none" />
+    <div className="relative overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] p-5 shadow-card transition-colors duration-200 hover:border-[var(--color-emerald)]/35">
       <div className="relative flex items-center gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50/80 text-indigo-600 shadow-sm transition-transform duration-300 group-hover:scale-105 border border-indigo-100/50">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--color-emerald)]/10 text-[var(--color-emerald)]">
           <Icon className="h-5 w-5" strokeWidth={2} />
         </div>
         <div className="flex-1 min-w-0">

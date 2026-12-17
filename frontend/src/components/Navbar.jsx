@@ -4,10 +4,11 @@ import { useAuth } from "../state/AuthContext.jsx";
 import AnimatedLogo from "./AnimatedLogo.jsx";
 import ProfileMenu from "./ProfileMenu.jsx";
 import { Menu, X } from "lucide-react";
+import { ThemeToggle } from "../theme/ThemeProvider.jsx";
 
 export default function Navbar() {
   const loc = useLocation();
-  const { isAuthed } = useAuth();
+  const { isAuthed, user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -33,7 +34,7 @@ export default function Navbar() {
   }, []);
 
   const navLinkClass = ({ isActive }) =>
-    `text-sm font-medium transition-colors hover:text-indigo-600 dark:hover:text-indigo-400 ${
+    `nav-underline text-sm font-medium transition-colors hover:text-indigo-600 dark:hover:text-indigo-400 ${
       isActive ? "text-indigo-600 dark:text-indigo-400" : "text-[var(--text-muted)]"
     }`;
 
@@ -44,10 +45,10 @@ export default function Navbar() {
 
   return (
     <header 
-      className={`sticky top-0 z-50 transition-all duration-300 w-full ${
+      className={`sticky top-0 z-50 transition-all duration-180 w-full ${
         scrolled 
-          ? "bg-[var(--card-bg)]/95 backdrop-blur-md shadow-sm border-b border-[var(--border-subtle)] py-3" 
-          : "bg-[var(--card-bg)]/80 backdrop-blur-md border-b border-transparent py-4"
+          ? "nav-glass shadow-sm py-3"
+          : "bg-[var(--card-bg)] border-b border-[var(--border-subtle)] py-4"
       }`}
     >
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:bg-indigo-600 focus:text-white focus:px-4 focus:py-2 focus:rounded-xl focus:z-50">
@@ -56,7 +57,7 @@ export default function Navbar() {
       
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-2 group">
-          <div className="text-indigo-600 dark:text-indigo-400 group-hover:scale-110 transition-transform">
+          <div className="text-indigo-600 dark:text-indigo-400">
              <AnimatedLogo />
           </div>
           <span className="text-xl font-bold tracking-tight text-[var(--text-main)]">TalentOrbit</span>
@@ -66,12 +67,13 @@ export default function Navbar() {
         <nav className="hidden items-center gap-8 md:flex lg:gap-10" aria-label="Primary">
           <NavLink to="/jobs" className={navLinkClass}>Jobs</NavLink>
           <a href="/#companies" className="text-sm font-medium text-[var(--text-muted)] hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Companies</a>
-          <Link to="/register?intent=recruiter" className="text-sm font-medium text-[var(--text-muted)] hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">For Recruiters</Link>
+          {(!isAuthed || user?.role === "candidate") && <Link to="/register?intent=recruiter" className="text-sm font-medium text-[var(--text-muted)] hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">For Recruiters</Link>}
           <a href="/#resources" className="text-sm font-medium text-[var(--text-muted)] hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Career Advice</a>
         </nav>
 
         {/* Auth Buttons */}
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           {!isAuthed ? (
             <div className="hidden md:flex items-center gap-3">
               <Link 
@@ -102,6 +104,7 @@ export default function Navbar() {
               type="button"
               className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-[var(--text-main)] hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
               aria-expanded={mobileOpen}
+              aria-controls="mobile-primary-navigation"
               onClick={() => setMobileOpen((o) => !o)}
             >
               <span className="sr-only">{mobileOpen ? "Close menu" : "Open menu"}</span>
@@ -112,15 +115,15 @@ export default function Navbar() {
       </div>
 
       {/* Mobile Navigation */}
-      <div
-        className={`md:hidden absolute w-full bg-[var(--card-bg)] border-b border-[var(--border-subtle)] shadow-xl transition-all duration-300 overflow-hidden origin-top ${
+      <nav id="mobile-primary-navigation" aria-label="Mobile primary" hidden={!mobileOpen}
+        className={`md:hidden absolute w-full bg-[var(--card-bg)] border-b border-[var(--border-subtle)] shadow-xl transition-all duration-180 overflow-hidden origin-top ${
           mobileOpen ? "opacity-100 scale-y-100" : "opacity-0 scale-y-0"
         }`}
       >
         <div className="px-4 py-6 space-y-2 max-w-7xl mx-auto max-h-[80vh] overflow-y-auto">
-          <NavLink to="/jobs" className={mobileNavLinkClass}>Jobs</NavLink>
+          <NavLink to="/jobs" className={(state) => `nav-underline ${mobileNavLinkClass(state)}`}>Jobs</NavLink>
           <a href="/#companies" className="block px-4 py-3 text-sm font-medium text-[var(--text-muted)] hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl transition-colors">Companies</a>
-          <Link to="/register?intent=recruiter" className="block px-4 py-3 text-sm font-medium text-[var(--text-muted)] hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl transition-colors">For Recruiters</Link>
+          {(!isAuthed || user?.role === "candidate") && <Link to="/register?intent=recruiter" className="block px-4 py-3 text-sm font-medium text-[var(--text-muted)] hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl transition-colors">For Recruiters</Link>}
           <a href="/#resources" className="block px-4 py-3 text-sm font-medium text-[var(--text-muted)] hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-xl transition-colors">Career Advice</a>
           
           <div className="h-px bg-slate-100 dark:bg-slate-800 my-4" />
@@ -142,7 +145,10 @@ export default function Navbar() {
              </div>
           )}
         </div>
-      </div>
+      </nav>
     </header>
   );
 }
+
+
+

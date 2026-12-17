@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { RefreshCw, Search, Filter, MoreVertical, Eye, XCircle, UserX, FileText } from "lucide-react";
 import toast from "react-hot-toast";
 import { api } from "../utils/api.js";
+import { OrbitLoader } from "../components/motion/MotionPrimitives.jsx";
 
 function useOnClickOutside(ref, handler) {
   useEffect(() => {
@@ -20,9 +21,9 @@ function ApplicationActionsDropdown({ a }) {
   const ref = useRef();
   useOnClickOutside(ref, () => setOpen(false));
 
-  const reject = () => { toast.error("Application rejected (mock API)"); setOpen(false); };
-  const blacklist = () => { toast.error("Candidate blacklisted (mock API)"); setOpen(false); };
-  const viewResume = () => { toast.success("Opening resume viewer (mock API)"); setOpen(false); };
+  const reject = () => { toast.error("Application updates are unavailable here."); setOpen(false); };
+  const blacklist = () => { toast.error("Candidate management is unavailable here."); setOpen(false); };
+  const viewResume = () => { toast.error("Resume preview is unavailable here."); setOpen(false); };
 
   return (
     <div className="relative inline-block text-left" ref={ref}>
@@ -118,7 +119,7 @@ export default function AdminApplications() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Applications</h1>
-          <p className="mt-1 text-sm text-slate-500">Monitor candidate pipeline and application statuses globally.</p>
+          <p className="mt-1 text-sm text-slate-500">Review applications and their current statuses.</p>
         </div>
       </div>
 
@@ -183,7 +184,7 @@ export default function AdminApplications() {
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm whitespace-nowrap">
+          <table className="responsive-table min-w-full text-left text-sm whitespace-nowrap">
             <thead className="border-b border-slate-100 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-6 py-4">Candidate</th>
@@ -198,7 +199,7 @@ export default function AdminApplications() {
               {loading ? (
                 <tr>
                    <td colSpan={6} className="px-6 py-12 text-center">
-                      <RefreshCw className="h-6 w-6 animate-spin text-primary mx-auto" />
+                      <OrbitLoader label="Loading applications" />
                    </td>
                 </tr>
               ) : filteredItems.length === 0 ? (
@@ -224,7 +225,7 @@ export default function AdminApplications() {
 
                   return (
                     <tr key={a._id} className="transition hover:bg-slate-50/50">
-                      <td className="px-6 py-4">
+                      <td data-label="Candidate" className="px-6 py-4">
                         <div className="flex items-center gap-3">
                            <div className="h-8 w-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-bold uppercase shrink-0">
                              {(cand?.name || "U").substring(0, 2)}
@@ -235,7 +236,7 @@ export default function AdminApplications() {
                            </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td data-label="Job" className="px-6 py-4">
                         <div className="max-w-[200px] truncate">
                            {job?._id ? (
                              <Link to={`/jobs/${job._id}`} className="font-medium text-primary hover:underline">{job.title}</Link>
@@ -244,16 +245,16 @@ export default function AdminApplications() {
                            )}
                         </div>
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-700">{company}</td>
-                      <td className="px-6 py-4">
+                      <td data-label="Company" className="px-6 py-4 font-medium text-slate-700">{company}</td>
+                      <td data-label="Status" className="px-6 py-4">
                         <span className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-medium capitalize ring-1 ring-inset ${getStatusStyle(a.status)}`}>
                           {a.status}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-slate-500">
+                      <td data-label="Submitted" className="px-6 py-4 text-slate-500">
                         {a.appliedDate ? new Date(a.appliedDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : "—"}
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td data-label="Actions" className="px-6 py-4 text-right">
                          <ApplicationActionsDropdown a={a} />
                       </td>
                     </tr>

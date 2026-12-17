@@ -1,6 +1,5 @@
 import express from "express";
-import { protect } from "../middleware/authMiddleware.js";
-import { requireRole } from "../middleware/roleMiddleware.js";
+import { auditAdminWrite, requireAdminToken } from "../middleware/adminAuthMiddleware.js";
 import {
   analytics,
   listUsers,
@@ -12,6 +11,7 @@ import {
   deleteFeedback,
   moderationOverview,
   verifyRecruiter,
+  updateRecruiterVerification,
   flagJob,
   unflagJob,
   flagUser,
@@ -27,7 +27,7 @@ import {
 
 const router = express.Router();
 
-router.use(protect, requireRole("admin"));
+router.use(requireAdminToken, auditAdminWrite);
 
 router.get("/analytics", analytics);
 router.get("/jobs", listJobsAdmin);
@@ -36,6 +36,7 @@ router.put("/users/:id", updateUserAdmin);
 router.post("/users/:id/reset-password", resetUserPassword);
 router.delete("/users/:id", deleteUserAdmin);
 router.post("/users/:id/verify-recruiter", verifyRecruiter);
+router.patch("/recruiters/:id/verification", updateRecruiterVerification);
 router.post("/users/:id/flag", flagUser);
 router.post("/users/:id/unflag", unflagUser);
 router.get("/recruiters", listRecruiters);

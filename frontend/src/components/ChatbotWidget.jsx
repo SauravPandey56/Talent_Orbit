@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../utils/api.js";
+import OrbitLogo from "./OrbitLogo.jsx";
 
 const LS_KEY = "jp_chat_v2";
 
@@ -23,9 +24,7 @@ function TypingIndicator() {
   return (
     <div className="flex justify-start" aria-live="polite" aria-label="Assistant is typing">
       <div className="flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-        <span className="h-2 w-2 rounded-full bg-primary/70 animate-bounce [animation-duration:0.9s]" />
-        <span className="h-2 w-2 rounded-full bg-primary/70 animate-bounce [animation-duration:0.9s] [animation-delay:120ms]" />
-        <span className="h-2 w-2 rounded-full bg-primary/70 animate-bounce [animation-duration:0.9s] [animation-delay:240ms]" />
+        <OrbitLogo size={20} animated />
       </div>
     </div>
   );
@@ -41,7 +40,7 @@ export default function ChatbotWidget() {
       return [
         {
           who: "bot",
-          text: "Hello 👋 I'm the TalentOrbit help bot. I can assist with job searching, applying for jobs, uploading resumes, recruiter job postings, and tracking applications. How can I help you today?",
+          text: "Hello, I'm the TalentOrbit help bot. I can assist with job searching, applying for jobs, uploading resumes, recruiter job postings, and tracking applications. How can I help you today?",
         },
       ];
     }
@@ -71,7 +70,7 @@ export default function ChatbotWidget() {
       return [
         {
           who: "bot",
-          text: "Hello 👋 I'm the TalentOrbit help bot. I can assist with job searching, applying for jobs, uploading resumes, recruiter job postings, and tracking applications. How can I help you today?",
+          text: "Hello, I'm the TalentOrbit help bot. I can assist with job searching, applying for jobs, uploading resumes, recruiter job postings, and tracking applications. How can I help you today?",
         },
       ];
     }

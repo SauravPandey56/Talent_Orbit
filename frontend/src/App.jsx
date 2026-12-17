@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect, useRef } from "react";
+import { Routes, Route, Navigate, useLocation, useNavigationType } from "react-router-dom";
+import { LayoutGroup, MotionConfig } from "framer-motion";
 import Navbar from "./components/Navbar.jsx";
 import ToasterHost from "./components/ToasterHost.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -7,6 +8,10 @@ import ChatbotWidget from "./components/ChatbotWidget.jsx";
 import CandidateLayout from "./layouts/CandidateLayout.jsx";
 import AdminLayout from "./layouts/AdminLayout.jsx";
 import MinimalBackground from "./components/MinimalBackground.jsx";
+import AdminProtectedRoute from "./components/AdminProtectedRoute.jsx";
+import { adminPaths } from "./routing/adminPaths.js";
+import { OrbitLoader } from "./components/motion/MotionPrimitives.jsx";
+import RouteMotion from "./components/motion/RouteMotion.jsx";
 
 const Home = lazy(() => import("./pages/Home.jsx"));
 const Login = lazy(() => import("./pages/Login.jsx"));
@@ -37,21 +42,36 @@ const AdminCompanies = lazy(() => import("./pages/AdminCompanies.jsx"));
 const AdminNotifications = lazy(() => import("./pages/AdminNotifications.jsx"));
 const AdminActivityLogs = lazy(() => import("./pages/AdminActivityLogs.jsx"));
 
+function NotFound() {
+  return <div className="mx-auto max-w-xl px-4 py-24 text-center"><h1 className="text-3xl font-bold text-slate-900">Page not found</h1><p className="mt-3 text-slate-600">That link may have moved. Browse open roles to get back on track.</p><a href="/jobs" className="btn-primary mx-auto mt-6 max-w-xs">Browse jobs</a></div>;
+}
+
 function PageFallback() {
   return (
     <div className="flex min-h-[50vh] items-center justify-center px-4">
-      <div className="animate-pulse rounded-2xl border border-slate-200 bg-white px-10 py-8 text-sm font-medium text-slate-500 shadow-card">
-        Loading…
-      </div>
+      <div className="grid justify-items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] px-10 py-8 text-sm font-medium text-[var(--text-muted)] shadow-card"><OrbitLoader label="Loading page" />Loading…</div>
     </div>
   );
 }
 
 export default function App() {
   const location = useLocation();
-  const isAdmin = location.pathname.startsWith("/admin");
+  const navigationType = useNavigationType();
+  const isAdmin = Boolean(adminPaths.base && (location.pathname === adminPaths.base || location.pathname.startsWith(`${adminPaths.base}/`)));
+
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    const existing = document.querySelector('meta[name="robots"]');
+    const meta = existing || document.createElement("meta");
+    const previous = existing?.content;
+    meta.name = "robots";
+    meta.content = "noindex, nofollow, noarchive";
+    if (!existing) document.head.appendChild(meta);
+    return () => { if (existing) meta.content = previous || ""; else meta.remove(); };
+  }, [isAdmin]);
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="app-shell-bg min-h-screen">
       <MinimalBackground>
         {!isAdmin && <Navbar />}
@@ -59,10 +79,12 @@ export default function App() {
         {!isAdmin && location.pathname !== "/" && <ChatbotWidget />}
         <main id="main-content" className="outline-none" tabIndex={-1}>
           <Suspense fallback={<PageFallback />}>
-            <Routes>
+            <LayoutGroup id="talent-orbit-route">
+            <RouteMotion routeKey={location.pathname} navigationType={navigationType}>
+            <Routes location={location}>
               <Route path="/" element={<Home />} />
               <Route path="/login" element={<Login />} />
-              <Route path="/admin/login" element={<AdminLogin />} />
+              {adminPaths.login && <Route path={adminPaths.login} element={<AdminLogin />} />}
               <Route path="/register" element={<Register />} />
               <Route path="/jobs" element={<Jobs />} />
               <Route path="/jobs/:id" element={<JobDetails />} />
@@ -131,14 +153,7 @@ export default function App() {
                 }
               />
 
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedRoute roles={["admin"]}>
-                    <AdminLayout />
-                  </ProtectedRoute>
-                }
-              >
+              {adminPaths.base && <Route path={adminPaths.base} element={<AdminProtectedRoute loginPath={adminPaths.login}><AdminLayout /></AdminProtectedRoute>}>
                 <Route index element={<AdminDashboard />} />
                 <Route path="users" element={<AdminUsers />} />
                 <Route path="recruiters" element={<AdminRecruiters />} />
@@ -152,13 +167,17 @@ export default function App() {
                 <Route path="notifications" element={<AdminNotifications />} />
                 <Route path="activity-logs" element={<AdminActivityLogs />} />
                 <Route path="settings" element={<AdminSettings />} />
-              </Route>
+              </Route>}
 
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
+            </RouteMotion>
+            </LayoutGroup>
           </Suspense>
         </main>
       </MinimalBackground>
     </div>
+    </MotionConfig>
   );
 }
+

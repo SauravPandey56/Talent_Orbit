@@ -19,22 +19,24 @@ import {
   Search,
   Plus,
 } from "lucide-react";
-import { useAuth } from "../state/AuthContext.jsx";
+import { useAdminSession } from "../state/AdminSessionContext.jsx";
+import { adminPaths } from "../routing/adminPaths.js";
+import { ThemeToggle } from "../theme/ThemeProvider.jsx";
 
 const navItems = [
-  { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/admin/users", label: "Users", icon: Users },
-  { to: "/admin/recruiters", label: "Recruiters", icon: UserCog },
-  { to: "/admin/companies", label: "Companies", icon: Building2 },
-  { to: "/admin/jobs", label: "Jobs", icon: Briefcase },
-  { to: "/admin/applications", label: "Applications", icon: ClipboardList },
-  { to: "/admin/moderation", label: "Moderation", icon: Shield },
-  { to: "/admin/feedback", label: "Feedback", icon: Inbox },
-  { to: "/admin/reports", label: "Reports", icon: FileBarChart },
-  { to: "/admin/analytics", label: "Analytics", icon: LineChart },
-  { to: "/admin/notifications", label: "Notifications", icon: Bell },
-  { to: "/admin/activity-logs", label: "Activity Logs", icon: History },
-  { to: "/admin/settings", label: "Settings", icon: Settings },
+  { path: "", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { path: "users", label: "Users", icon: Users },
+  { path: "recruiters", label: "Recruiters", icon: UserCog },
+  { path: "companies", label: "Companies", icon: Building2 },
+  { path: "jobs", label: "Jobs", icon: Briefcase },
+  { path: "applications", label: "Applications", icon: ClipboardList },
+  { path: "moderation", label: "Moderation", icon: Shield },
+  { path: "feedback", label: "Feedback", icon: Inbox },
+  { path: "reports", label: "Reports", icon: FileBarChart },
+  { path: "analytics", label: "Analytics", icon: LineChart },
+  { path: "notifications", label: "Notifications", icon: Bell },
+  { path: "activity-logs", label: "Activity Logs", icon: History },
+  { path: "settings", label: "Settings", icon: Settings },
 ];
 
 function linkClass({ isActive }) {
@@ -48,12 +50,12 @@ function linkClass({ isActive }) {
 
 export default function AdminLayout() {
   const [open, setOpen] = useState(false);
-  const { user, logout } = useAuth();
+  const { user, logout } = useAdminSession();
   const navigate = useNavigate();
 
   const handleLogout = () => {
     logout();
-    navigate("/");
+    navigate(adminPaths.login);
   };
 
   return (
@@ -62,7 +64,7 @@ export default function AdminLayout() {
       <button
         type="button"
         className={[
-          "fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm transition-opacity lg:hidden",
+          "fixed inset-0 z-40 bg-slate-900/40 transition-opacity lg:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         ].join(" ")}
         aria-hidden={!open}
@@ -72,7 +74,7 @@ export default function AdminLayout() {
       {/* Sidebar */}
       <aside
         className={[
-          "fixed bottom-0 left-0 top-0 z-50 flex w-[min(17rem,88vw)] flex-col border-r border-[var(--border-subtle)] bg-[var(--card-bg)] shadow-xl transition-transform duration-300 lg:sticky lg:z-0 lg:h-screen lg:w-64 lg:translate-x-0 lg:shadow-none",
+          "fixed bottom-0 left-0 top-0 z-50 flex w-[min(17rem,88vw)] flex-col border-r border-[var(--border-subtle)] bg-[var(--card-bg)] shadow-xl transition-transform duration-180 lg:sticky lg:z-0 lg:h-screen lg:w-64 lg:translate-x-0 lg:shadow-none",
           open ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         ].join(" ")}
       >
@@ -98,15 +100,15 @@ export default function AdminLayout() {
         
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4 custom-scrollbar" aria-label="Admin navigation">
           <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Main Menu</div>
-          {navItems.map(({ to, label, icon: Icon, end }) => (
+          {navItems.map(({ path, label, icon: Icon, end }) => (
             <NavLink
-              key={to}
-              to={to}
+              key={path || "dashboard"}
+              to={path ? `${adminPaths.base}/${path}` : adminPaths.base}
               end={end}
               className={linkClass}
               onClick={() => setOpen(false)}
             >
-              <Icon className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:scale-105" strokeWidth={2} />
+              <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={2} />
               {label}
             </NavLink>
           ))}
@@ -139,6 +141,7 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-3 sm:gap-4">
+             <ThemeToggle />
              <button className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700">
                <Plus className="h-4 w-4" /> Create New
              </button>
@@ -153,7 +156,7 @@ export default function AdminLayout() {
              {/* Admin Profile Dropdown */}
              <div className="group relative ml-1 flex cursor-pointer items-center gap-2">
                 <div className="h-8 w-8 overflow-hidden rounded-full flex items-center justify-center bg-[var(--card-bg)] shadow-sm">
-                   <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.name || 'Admin'}`} alt="Admin Avatar" className="h-full w-full object-cover" />
+                   <span aria-label="Admin initials" className="text-xs font-semibold text-[var(--color-ink)]">{String(user?.name || "Admin").split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>
                 </div>
                 <div className="hidden md:block">
                   <p className="text-sm font-medium text-[var(--text-main)]">{user?.name || "Super Admin"}</p>
@@ -162,7 +165,7 @@ export default function AdminLayout() {
                 <div className="absolute right-0 top-full mt-1 hidden w-48 rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] p-1 shadow-lg group-hover:block z-50">
                    <div className="px-3 py-2 border-b border-[var(--border-subtle)] mb-1">
                      <p className="text-xs text-[var(--text-muted)]">Signed in as</p>
-                     <p className="text-sm font-medium text-[var(--text-main)] truncate">{user?.email || "admin@talentorbit.com"}</p>
+                     <p className="text-sm font-medium text-[var(--text-main)] truncate">{user?.name || "Admin"}</p>
                    </div>
                    <NavLink to="/" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-[var(--text-muted)] hover:bg-slate-50 dark:hover:bg-slate-800">
                      Exit to Site

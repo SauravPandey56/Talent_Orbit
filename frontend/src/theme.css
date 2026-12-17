@@ -1,0 +1,84 @@
+:root {
+  color-scheme: light;
+  --color-ink: #0F172A;
+  --color-emerald: #0F766E;
+  --color-emerald-rgb: 15 118 110;
+  --color-emerald-dark: #115E59;
+  --color-emerald-deep: #134E4A;
+  --color-ink-rgb: 15 23 42;
+  --color-gold: #C9A24B;
+  --color-gold-rgb: 201 162 75;
+  --color-danger: #B91C1C;
+  --color-danger-rgb: 185 28 28;
+  --color-ivory: #FAF9F6;
+  --color-surface: #FFFFFF;
+  --color-text: #0F172A;
+  --color-muted: #64748B;
+  --color-border: #E7E5E0;
+  --color-dark-bg: #0B1020;
+  --app-bg-gradient: #FAF9F6;
+  --card-bg: #FFFFFF;
+  --card-bg-opacity: #FFFFFF;
+  --text-main: #0F172A;
+  --text-muted: #64748B;
+  --border-subtle: #E7E5E0;
+  --primary-override: #0F766E;
+  --color-primary: #0F766E;
+  --color-secondary: var(--color-ink);
+  --color-accent: rgb(var(--color-gold-rgb));
+  --color-error: #B91C1C;
+  --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --radius-card: 12px;
+  --shadow-soft: 0 8px 24px rgb(15 23 42 / 5%);
+  --shadow-glass: 0 8px 32px rgb(15 23 42 / 8%);
+  --shadow-card: 0 4px 24px rgb(15 23 42 / 6%);
+  --shadow-card-hover: 0 12px 40px rgb(15 118 110 / 10%);
+  --border-opacity: rgb(231 229 224 / 70%);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ivory: #0B1020;
+  --color-surface: #111827;
+  --color-text: #F1F5F9;
+  --color-ink: #F1F5F9;
+  --color-ink-rgb: 241 245 249;
+  --color-emerald: #2DD4BF;
+  --color-emerald-rgb: 45 212 191;
+  --color-emerald-dark: #5EEAD4;
+  --color-emerald-deep: #99F6E4;
+  --color-danger: #F87171;
+  --color-danger-rgb: 248 113 113;
+  --color-muted: #94A3B8;
+  --color-border: #334155;
+  --app-bg-gradient: #0B1020;
+  --card-bg: #111827;
+  --card-bg-opacity: #111827;
+  --text-main: #F1F5F9;
+  --text-muted: #94A3B8;
+  --border-subtle: #334155;
+  --border-opacity: rgb(51 65 85 / 70%);
+}
+
+html.dark .bg-white,
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 { background-color: var(--card-bg) !important; }
+html.dark .text-slate-950,
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700,
+html.dark .text-dark { color: var(--text-main) !important; }
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-slate-400 { color: var(--text-muted) !important; }
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300 { border-color: var(--border-subtle) !important; }
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea { background-color: var(--card-bg); color: var(--text-main); border-color: var(--border-subtle); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

@@ -7,6 +7,7 @@ import {
 import toast from "react-hot-toast";
 import GlassCard from "../components/GlassCard.jsx";
 import { api } from "../utils/api.js";
+import { OrbitLoader } from "../components/motion/MotionPrimitives.jsx";
 
 function normalizeRoleParam(raw) {
   const r = (raw || "").toString().trim();
@@ -14,7 +15,7 @@ function normalizeRoleParam(raw) {
 }
 
 function roleBadge(role) {
-  if (role === "admin") return "bg-violet-50 text-violet-700 ring-violet-600/20";
+  if (role === "admin") return "bg-slate-100 text-slate-800 ring-slate-600/20";
   if (role === "recruiter") return "bg-sky-50 text-sky-700 ring-sky-600/20";
   return "bg-emerald-50 text-emerald-700 ring-emerald-600/20";
 }
@@ -194,7 +195,6 @@ export default function AdminUsers() {
   const promoteToRecruiter = async (id) => {
     setBusy(id);
     try {
-      // Mocking role change via edit endpoint if a specific one doesn't exist
       await api.put(`/admin/users/${id}`, { role: "recruiter" });
       toast.success("User promoted to Recruiter");
       load();
@@ -329,7 +329,7 @@ export default function AdminUsers() {
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm whitespace-nowrap">
+          <table className="responsive-table min-w-full text-left text-sm whitespace-nowrap">
             <thead className="border-b border-slate-100 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-6 py-4">Name</th>
@@ -344,7 +344,7 @@ export default function AdminUsers() {
               {loading ? (
                  <tr>
                     <td colSpan={6} className="px-6 py-12 text-center">
-                       <RefreshCw className="h-6 w-6 animate-spin text-primary mx-auto" />
+                       <OrbitLoader label="Loading users" />
                     </td>
                  </tr>
               ) : items.length === 0 ? (
@@ -356,7 +356,7 @@ export default function AdminUsers() {
               ) : (
                 items.map((u) => (
                   <tr key={u._id} className="transition hover:bg-slate-50/50 group">
-                    <td className="px-6 py-4">
+                    <td data-label="Name" className="px-6 py-4">
                       <div className="flex items-center gap-3">
                          <div className="h-8 w-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-bold uppercase shrink-0">
                            {u.name.substring(0, 2)}
@@ -364,13 +364,13 @@ export default function AdminUsers() {
                          <p className="font-medium text-slate-900">{u.name}</p>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-slate-600">{u.email}</td>
-                    <td className="px-6 py-4">
+                    <td data-label="Email" className="px-6 py-4 text-slate-600">{u.email}</td>
+                    <td data-label="Role" className="px-6 py-4">
                       <span className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${roleBadge(u.role)}`}>
                         {formatRole(u.role)}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Status" className="px-6 py-4">
                       <div className="flex items-center gap-1.5">
                          <span className={`h-2 w-2 rounded-full ${u.isBlocked ? 'bg-rose-500' : 'bg-emerald-500'}`}></span>
                          <span className={`text-xs font-medium ${u.isBlocked ? 'text-rose-700' : 'text-slate-700'}`}>
@@ -383,10 +383,10 @@ export default function AdminUsers() {
                          )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-slate-500">
+                    <td data-label="Registered" className="px-6 py-4 text-slate-500">
                       {u.createdAt ? new Date(u.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : "—"}
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td data-label="Actions" className="px-6 py-4 text-right">
                        <UserActionsDropdown 
                          u={u} 
                          busy={busy} 

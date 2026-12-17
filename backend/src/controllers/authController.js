@@ -8,6 +8,11 @@ function pickPublicUser(u) {
     name: u.name,
     email: u.email,
     role: u.role,
+    ...(u.role === "recruiter" ? {
+      verificationStatus: u.verificationStatus || "pending",
+      verificationNote: u.verificationNote || "",
+    } : {}),
+    avatarFileId: u.avatarFileId ?? null,
     skills: u.skills ?? [],
     qualification: u.qualification ?? "",
     preferredCategory: u.preferredCategory ?? "",
@@ -43,7 +48,7 @@ export async function register(req, res) {
     email,
     passwordHash,
     role,
-    recruiterVerified: role === "recruiter" ? false : true,
+    ...(role === "recruiter" ? { verificationStatus: "pending" } : {}),
     skills: Array.isArray(skills)
       ? skills
       : typeof skills === "string" && skills.length
@@ -67,19 +72,14 @@ export async function login(req, res) {
 
   const { email, password } = req.body;
   const user = await User.findOne({ email: email.toLowerCase().trim() }).select("+passwordHash");
-  if (!user) {
-    return res.status(401).json({
-      code: "ACCOUNT_NOT_FOUND",
-      message: "Account not found. Please create an account first.",
-    });
-  }
-  if (user.isBlocked) return res.status(403).json({ message: "User is blocked" });
+  if (!user) return res.status(401).json({ code: "INVALID_CREDENTIALS", message: "Invalid email or password." });
+  if (user.isBlocked) return res.status(401).json({ code: "INVALID_CREDENTIALS", message: "Invalid email or password." });
 
   const ok = await user.verifyPassword(password);
   if (!ok) {
     return res.status(401).json({
       code: "INVALID_CREDENTIALS",
-      message: "Incorrect email or password.",
+      message: "Invalid email or password.",
     });
   }
 

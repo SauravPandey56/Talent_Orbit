@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import { RefreshCw, CheckCircle, Trash2, Search, MoreVertical, Reply, Inbox as InboxIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import { api } from "../utils/api.js";
+import { OrbitLoader } from "../components/motion/MotionPrimitives.jsx";
 
 function useOnClickOutside(ref, handler) {
   useEffect(() => {
@@ -20,7 +21,7 @@ function FeedbackActionsDropdown({ f, busy, resolve, del }) {
   useOnClickOutside(ref, () => setOpen(false));
 
   const reply = () => {
-    toast.success("Opening reply modal (mock UI)");
+    toast.success("Reply tools are not available here yet.");
     setOpen(false);
   };
 
@@ -175,7 +176,7 @@ export default function AdminFeedback() {
       {/* Table view */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
+          <table className="responsive-table min-w-full text-left text-sm">
             <thead className="border-b border-slate-100 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <tr>
                 <th className="px-6 py-4 whitespace-nowrap">User Name</th>
@@ -190,7 +191,7 @@ export default function AdminFeedback() {
               {loading ? (
                 <tr>
                    <td colSpan={6} className="px-6 py-12 text-center">
-                      <RefreshCw className="h-6 w-6 animate-spin text-primary mx-auto" />
+                      <OrbitLoader label="Loading feedback" />
                    </td>
                 </tr>
               ) : filteredItems.length === 0 ? (
@@ -205,16 +206,16 @@ export default function AdminFeedback() {
               ) : (
                 filteredItems.map((f) => (
                   <tr key={f._id} className="transition hover:bg-slate-50/50">
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td data-label="User name" className="px-6 py-4 whitespace-nowrap">
                        <span className="font-semibold text-slate-900">{f.name || "Anonymous User"}</span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-slate-600">
+                    <td data-label="Email" className="px-6 py-4 whitespace-nowrap text-slate-600">
                        {f.email || "—"}
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Message" className="px-6 py-4">
                        <p className="text-slate-700 line-clamp-2 min-w-[200px] text-xs leading-relaxed">{f.message}</p>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td data-label="Status" className="px-6 py-4 whitespace-nowrap">
                        {f.status === "resolved" ? (
                           <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
                              <CheckCircle className="h-3 w-3" /> Resolved
@@ -225,10 +226,10 @@ export default function AdminFeedback() {
                           </span>
                        )}
                     </td>
-                    <td className="px-6 py-4 text-slate-500 whitespace-nowrap">
+                    <td data-label="Received" className="px-6 py-4 text-slate-500 whitespace-nowrap">
                       {f.createdAt ? new Date(f.createdAt).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : "—"}
                     </td>
-                    <td className="px-6 py-4 text-right whitespace-nowrap">
+                    <td data-label="Actions" className="px-6 py-4 text-right whitespace-nowrap">
                        <FeedbackActionsDropdown f={f} busy={busy} resolve={resolve} del={del} />
                     </td>
                   </tr>

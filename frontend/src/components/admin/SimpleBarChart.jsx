@@ -27,7 +27,7 @@ export default function SimpleBarChart({ title, subtitle, data, emptyLabel = "No
                 <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                   <div
                     className={[
-                      "h-full rounded-full transition-all duration-500 ease-out group-hover:opacity-90",
+                      "h-full rounded-full transition-opacity duration-180 group-hover:opacity-90",
                       accent,
                     ].join(" ")}
                     style={{ width: `${pct}%` }}

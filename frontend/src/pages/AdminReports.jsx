@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Download, RefreshCw, FileJson, FileText, Calendar, Filter } from "lucide-react";
 import toast from "react-hot-toast";
 import { api } from "../utils/api.js";
+import { OrbitLoader } from "../components/motion/MotionPrimitives.jsx";
 
 export default function AdminReports() {
   const [data, setData] = useState(null);
@@ -36,7 +37,7 @@ export default function AdminReports() {
        a.click();
        URL.revokeObjectURL(url);
     } else {
-       toast.error("CSV format is currently stubbed mock API.");
+       toast.error("CSV export is not available yet.");
        return;
     }
     toast.success("Report generation complete.");
@@ -60,7 +61,7 @@ export default function AdminReports() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Report Configuration */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-1 border-t-4 border-t-indigo-500">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-1">
            <h2 className="text-lg font-bold text-slate-900 mb-6">Report Parameters</h2>
            
            <div className="space-y-5">
@@ -138,7 +139,7 @@ export default function AdminReports() {
            <div className="flex-1 bg-slate-900 p-6 overflow-auto max-h-[500px]">
               {loading ? (
                  <div className="flex items-center justify-center h-full text-slate-500">
-                    <RefreshCw className="h-6 w-6 animate-spin" />
+                    <OrbitLoader label="Loading reports" />
                  </div>
               ) : (
                  <pre className="text-[13px] text-slate-300 font-mono leading-relaxed">

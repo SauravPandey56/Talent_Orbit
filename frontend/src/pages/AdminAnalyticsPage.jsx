@@ -5,6 +5,7 @@ import SimpleBarChart from "../components/admin/SimpleBarChart.jsx";
 import SimpleDonutChart from "../components/admin/SimpleDonutChart.jsx";
 import { api } from "../utils/api.js";
 import { RefreshCw, TrendingUp, BarChart3, PieChart } from "lucide-react";
+import { OrbitLoader } from "../components/motion/MotionPrimitives.jsx";
 
 export default function AdminAnalyticsPage() {
   const [data, setData] = useState(null);
@@ -29,7 +30,7 @@ export default function AdminAnalyticsPage() {
   if (loading) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center p-8">
-         <RefreshCw className="h-8 w-8 animate-spin text-indigo-600 mb-4" />
+         <OrbitLoader label="Loading analytics" />
          <p className="text-sm font-medium text-slate-500">Compiling analytics engine...</p>
       </div>
     );
@@ -74,7 +75,7 @@ export default function AdminAnalyticsPage() {
                 {jobsLine.length === 0 ? (
                    <p className="text-slate-400 text-sm italic text-center py-20">Insufficient data for chart.</p>
                 ) : (
-                   <SimpleLineChart title="" subtitle="" data={jobsLine} stroke="#6366f1" />
+                   <SimpleLineChart title="" subtitle="" data={jobsLine} stroke="var(--color-emerald)" />
                 )}
              </div>
           </div>
@@ -84,7 +85,7 @@ export default function AdminAnalyticsPage() {
         <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden flex flex-col">
           <div className="border-b border-slate-100 bg-slate-50/50 px-6 py-4 flex items-center justify-between">
              <div className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-violet-500" />
+                <BarChart3 className="h-5 w-5 text-[var(--color-emerald)]" />
                 <h2 className="font-bold text-slate-900">User Registrations</h2>
              </div>
              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Weekly Bar Trend</span>
@@ -94,7 +95,7 @@ export default function AdminAnalyticsPage() {
                 {regBars.length === 0 ? (
                    <p className="text-slate-400 text-sm italic text-center py-20">Insufficient data for chart.</p>
                 ) : (
-                   <SimpleBarChart title="" subtitle="" data={regBars} accent="bg-violet-500" />
+                   <SimpleBarChart title="" subtitle="" data={regBars} accent="bg-emerald-700" />
                 )}
              </div>
           </div>

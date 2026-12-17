@@ -1,16 +1,46 @@
 /** @type {import('tailwindcss').Config} */
+const colorScale = (rgb, deep, deeper) => ({
+  50: `rgb(var(${rgb}) / 0.04)`,
+  100: `rgb(var(${rgb}) / 0.08)`,
+  200: `rgb(var(${rgb}) / 0.18)`,
+  300: `rgb(var(${rgb}) / 0.32)`,
+  400: `rgb(var(${rgb}) / 0.58)`,
+  500: `rgb(var(${rgb}) / 0.82)`,
+  600: `rgb(var(${rgb}) / 1)`,
+  700: deep,
+  800: deeper,
+  900: "var(--color-ink)",
+  950: "var(--color-ink)",
+});
+
 export default {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
       colors: {
-        primary: "#2563EB",
-        accent: "#22C55E",
-        dark: "#111827",
-        surface: "#F9FAFB",
+        primary: "rgb(var(--color-emerald-rgb) / <alpha-value>)",
+        secondary: "rgb(var(--color-ink-rgb) / <alpha-value>)",
+        accent: "rgb(var(--color-gold-rgb) / <alpha-value>)",
+        dark: "var(--color-ink)",
+        surface: "var(--color-ivory)",
+        indigo: colorScale("--color-emerald-rgb", "var(--color-emerald-dark)", "var(--color-emerald-deep)"),
+        blue: colorScale("--color-emerald-rgb", "var(--color-emerald-dark)", "var(--color-emerald-deep)"),
+        sky: colorScale("--color-emerald-rgb", "var(--color-emerald-dark)", "var(--color-emerald-deep)"),
+        teal: colorScale("--color-emerald-rgb", "var(--color-emerald-dark)", "var(--color-emerald-deep)"),
+        emerald: colorScale("--color-emerald-rgb", "var(--color-emerald-dark)", "var(--color-emerald-deep)"),
+        green: colorScale("--color-emerald-rgb", "var(--color-emerald-dark)", "var(--color-emerald-deep)"),
+        violet: colorScale("--color-emerald-rgb", "var(--color-emerald-dark)", "var(--color-emerald-deep)"),
+        purple: colorScale("--color-emerald-rgb", "var(--color-emerald-dark)", "var(--color-emerald-deep)"),
+        pink: colorScale("--color-emerald-rgb", "var(--color-emerald-dark)", "var(--color-emerald-deep)"),
+        amber: { 50: "rgb(var(--color-gold-rgb) / 0.06)", 100: "rgb(var(--color-gold-rgb) / 0.12)", 200: "rgb(var(--color-gold-rgb) / 0.25)", 300: "rgb(var(--color-gold-rgb) / 0.42)", 400: "rgb(var(--color-gold-rgb) / 0.65)", 500: "rgb(var(--color-gold-rgb) / 1)", 600: "var(--color-ink)", 700: "var(--color-ink)", 800: "var(--color-ink)", 900: "var(--color-ink)", 950: "var(--color-ink)" },
+        yellow: { 50: "rgb(var(--color-gold-rgb) / 0.06)", 100: "rgb(var(--color-gold-rgb) / 0.12)", 200: "rgb(var(--color-gold-rgb) / 0.25)", 300: "rgb(var(--color-gold-rgb) / 0.42)", 400: "rgb(var(--color-gold-rgb) / 0.65)", 500: "rgb(var(--color-gold-rgb) / 1)", 600: "var(--color-ink)", 700: "var(--color-ink)", 800: "var(--color-ink)", 900: "var(--color-ink)", 950: "var(--color-ink)" },
+        red: colorScale("--color-danger-rgb", "var(--color-danger)", "var(--color-danger)"),
+        rose: colorScale("--color-danger-rgb", "var(--color-danger)", "var(--color-danger)"),
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "Segoe UI", "Roboto", "sans-serif"],
+        display: ["Fraunces", "Georgia", "serif"],
       },
       fontSize: {
         h1: ["48px", { lineHeight: "1.15", fontWeight: "600", letterSpacing: "-0.02em" }],
@@ -20,9 +50,9 @@ export default {
         small: ["14px", { lineHeight: "1.5" }],
       },
       boxShadow: {
-        glass: "0 8px 32px rgba(15, 23, 42, 0.08)",
-        card: "0 4px 24px rgba(15, 23, 42, 0.06)",
-        "card-hover": "0 12px 40px rgba(37, 99, 235, 0.12)",
+        glass: "var(--shadow-glass)",
+        card: "var(--shadow-card)",
+        "card-hover": "var(--shadow-card-hover)",
       },
       keyframes: {
         "logo-shift": {
@@ -48,9 +78,9 @@ export default {
           to: { opacity: "1", transform: "translateY(0)" },
         },
         "chat-pulse-ring": {
-          "0%": { boxShadow: "0 0 0 0 rgba(37, 99, 235, 0.45)" },
-          "70%": { boxShadow: "0 0 0 14px rgba(37, 99, 235, 0)" },
-          "100%": { boxShadow: "0 0 0 0 rgba(37, 99, 235, 0)" },
+          "0%": { boxShadow: "0 0 0 0 rgb(var(--color-emerald-rgb) / 0.45)" },
+          "70%": { boxShadow: "0 0 0 14px rgb(var(--color-emerald-rgb) / 0)" },
+          "100%": { boxShadow: "0 0 0 0 rgb(var(--color-emerald-rgb) / 0)" },
         },
         "home-blob": {
           "0%, 100%": { transform: "translate(0, 0) scale(1)" },
@@ -81,3 +111,5 @@ export default {
   },
   plugins: [require("@tailwindcss/forms")],
 };
+
+

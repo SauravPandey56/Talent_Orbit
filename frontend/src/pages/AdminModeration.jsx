@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { RefreshCw, Ban, Eye, FlagOff, UserCheck, ShieldAlert, CheckCircle, Search, AlertCircle, XCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import { api } from "../utils/api.js";
+import { OrbitLoader } from "../components/motion/MotionPrimitives.jsx";
 
 export default function AdminModeration() {
   const [data, setData] = useState(null);
@@ -71,14 +72,14 @@ export default function AdminModeration() {
 
       {loading ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center flex flex-col items-center">
-           <RefreshCw className="h-8 w-8 animate-spin text-primary mb-4" />
+           <OrbitLoader label="Loading moderation queue" />
            <p className="text-sm text-slate-500 font-medium">Loading moderation queues...</p>
         </div>
       ) : (
         <div className="space-y-6">
           {/* Flagged Jobs Section */}
           {flaggedJobsCount > 0 && (
-            <section className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <section className="animate-in fade-in duration-180">
               <div className="flex items-center gap-2 mb-3">
                  <AlertCircle className="h-5 w-5 text-amber-500" />
                  <h2 className="text-lg font-bold text-slate-900">Reported Jobs</h2>
@@ -145,7 +146,7 @@ export default function AdminModeration() {
 
           {/* Pending Verify Section */}
           {pendingRecCount > 0 && (
-            <section className="animate-in fade-in slide-in-from-bottom-4 duration-500 delay-100">
+            <section className="animate-in fade-in duration-180">
               <div className="flex items-center gap-2 mb-3">
                  <UserCheck className="h-5 w-5 text-blue-500" />
                  <h2 className="text-lg font-bold text-slate-900">Pending Recruiter Approvals</h2>
@@ -180,7 +181,7 @@ export default function AdminModeration() {
                                   disabled={busy === u._id}
                                   onClick={() => {
                                     setBusy(u._id);
-                                    run(() => api.post(`/admin/users/${u._id}/verify-recruiter`));
+                                      run(() => api.patch(`/admin/recruiters/${u._id}/verification`, { status: "approved" }));
                                   }}
                                   className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-50"
                                 >
@@ -199,7 +200,7 @@ export default function AdminModeration() {
 
           {/* Flagged Users Section */}
           {flaggedUsersCount > 0 && (
-            <section className="animate-in fade-in slide-in-from-bottom-4 duration-500 delay-200">
+            <section className="animate-in fade-in duration-180">
               <div className="flex items-center gap-2 mb-3">
                  <ShieldAlert className="h-5 w-5 text-rose-500" />
                  <h2 className="text-lg font-bold text-slate-900">Reported Users</h2>

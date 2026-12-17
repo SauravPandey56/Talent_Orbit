@@ -9,7 +9,7 @@ export function fetchJobById(id) {
 }
 
 export function fetchRecommendedJobs() {
-  return api.get("/jobs/recommended").then((r) => r.data.jobs || []);
+  return api.get("/v1/jobs/recommended").then((r) => r.data.jobs || []);
 }
 
 export function saveJobBookmark(jobId) {

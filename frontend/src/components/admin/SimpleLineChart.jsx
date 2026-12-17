@@ -1,5 +1,5 @@
 /** Lightweight SVG line chart (no external deps). */
-export default function SimpleLineChart({ title, subtitle, data, stroke = "#0ea5e9" }) {
+export default function SimpleLineChart({ title, subtitle, data, stroke = "var(--color-emerald)" }) {
   const rows = Array.isArray(data) ? data : [];
   const w = 320;
   const h = 140;
@@ -37,7 +37,7 @@ export default function SimpleLineChart({ title, subtitle, data, stroke = "#0ea5
                 <path
                   d={`${d} L ${w - pad} ${h - pad} L ${pad} ${h - pad} Z`}
                   fill="url(#adminLineFill)"
-                  className="transition-opacity duration-500"
+                  className="transition-opacity duration-180"
                 />
                 <path
                   d={d}

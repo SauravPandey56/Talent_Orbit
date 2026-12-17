@@ -7,6 +7,8 @@ import { EMAIL_REGEX, PASSWORD_POLICY_MESSAGE, isStrongPassword } from "../utils
 const router = express.Router();
 
 const emailField = body("email")
+  .isString()
+  .bail()
   .trim()
   .notEmpty()
   .withMessage("Please enter a valid email address.")

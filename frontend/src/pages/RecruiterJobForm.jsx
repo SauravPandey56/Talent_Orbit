@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import GlassCard from "../components/GlassCard.jsx";
 import { api } from "../utils/api.js";
 import toast from "react-hot-toast";
+import { SuccessButton } from "../components/motion/InteractionPrimitives.jsx";
 
 export default function RecruiterJobForm() {
   const { id } = useParams();
@@ -15,11 +16,14 @@ export default function RecruiterJobForm() {
   const [salaryMin, setSalaryMin] = useState("");
   const [salaryMax, setSalaryMax] = useState("");
   const [experienceLevel, setExperienceLevel] = useState("");
+  const [jobType, setJobType] = useState("full-time");
+  const [openings, setOpenings] = useState(1);
   const [category, setCategory] = useState("");
   const [location, setLocation] = useState("");
   const [workMode, setWorkMode] = useState("onsite");
   const [isActive, setIsActive] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [submitState, setSubmitState] = useState("idle");
 
   useEffect(() => {
     if (!isEdit) return;
@@ -31,6 +35,8 @@ export default function RecruiterJobForm() {
       setSalaryMin(j.salaryMin ?? "");
       setSalaryMax(j.salaryMax ?? "");
       setExperienceLevel(j.experienceLevel || "");
+      setJobType(j.jobType || "full-time");
+      setOpenings(j.openings ?? 1);
       setCategory(j.category || "");
       setLocation(j.location || "");
       setWorkMode(["onsite", "remote", "hybrid"].includes(j.workMode) ? j.workMode : "onsite");
@@ -49,6 +55,8 @@ export default function RecruiterJobForm() {
         salaryMin,
         salaryMax,
         experienceLevel,
+        jobType,
+        openings: Number(openings),
         category,
         location,
         workMode,
@@ -56,8 +64,13 @@ export default function RecruiterJobForm() {
       };
       if (isEdit) await api.put(`/jobs/${id}`, payload);
       else await api.post("/jobs", payload);
-      toast.success(isEdit ? "Updated" : "Created");
-      nav("/recruiter/jobs");
+      setSubmitState("success");
+      window.setTimeout(() => toast.success(isEdit ? "Updated" : "Created"), 180);
+      window.setTimeout(() => nav("/recruiter/jobs"), 500);
+    } catch (error) {
+      setSubmitState("error");
+      toast.error(error?.response?.data?.error?.message || error?.response?.data?.message || "Could not save this job");
+      window.setTimeout(() => setSubmitState("idle"), 800);
     } finally {
       setBusy(false);
     }
@@ -88,6 +101,18 @@ export default function RecruiterJobForm() {
             <div>
               <label className="text-sm text-slate-200">Salary max</label>
               <input className="mt-1 w-full rounded-xl bg-slate-900/60 border-white/10" value={salaryMax} onChange={(e) => setSalaryMax(e.target.value)} />
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="text-sm text-slate-200">Job type</label>
+              <select className="mt-1 w-full rounded-xl border border-white/10 bg-slate-900/60 px-3 py-2 text-sm text-slate-100" value={jobType} onChange={(e) => setJobType(e.target.value)}>
+                <option value="full-time">Full-time</option><option value="part-time">Part-time</option><option value="contract">Contract</option><option value="internship">Internship</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-sm text-slate-200">Openings</label>
+              <input type="number" min="1" step="1" required className="mt-1 w-full rounded-xl bg-slate-900/60 border-white/10" value={openings} onChange={(e) => setOpenings(e.target.value)} />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -124,9 +149,7 @@ export default function RecruiterJobForm() {
               </label>
             </div>
           </div>
-          <button disabled={busy} className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-50">
-            {busy ? "Saving..." : "Save"}
-          </button>
+          <SuccessButton type="submit" disabled={busy} status={busy ? "pending" : submitState} className="rounded-xl bg-[var(--color-emerald)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--color-emerald-dark)] disabled:opacity-50">{isEdit ? "Save changes" : "Post job"}</SuccessButton>
         </form>
       </GlassCard>
     </div>

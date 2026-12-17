@@ -24,7 +24,7 @@ const canned = [
   {
     match: ["admin", "panel"],
     reply:
-      "Admin panel is at /admin after logging in via /admin/login. Admin can view analytics, block users, and deactivate jobs.",
+      "Admin access is restricted to authorized staff. Contact your administrator for the approved sign-in address.",
   },
 ];
 
@@ -47,7 +47,7 @@ export async function chatbotMessage(req, res) {
 
   return res.json({
     reply:
-      "I can help with: job search filters (skills/category/location), applying, resume upload, recruiter job posting, and admin panel access. What do you want to do?",
+      "I can help with: job search filters (skills/category/location), applying, resume upload, and recruiter job posting. What do you want to do?",
   });
 }
 
