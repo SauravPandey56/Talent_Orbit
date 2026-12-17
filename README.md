@@ -635,14 +635,14 @@ cd TalentOrbit
 ## 2. Install Frontend Dependencies
 
 ```bash
-cd client
+cd frontend
 npm install
 ```
 
 ## 3. Install Backend Dependencies
 
 ```bash
-cd ../server
+cd ../backend
 npm install
 ```
 
