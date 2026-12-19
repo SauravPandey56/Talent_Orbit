@@ -1,6 +1,7 @@
 .cache/
 node_modules/
 .env
+*.render.env
 uploads/
 coverage/
 dist/
