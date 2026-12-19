@@ -667,9 +667,10 @@ ADMIN_USERNAME=your_admin_username
 ADMIN_PASSWORD=your_admin_password
 ADMIN_JWT_SECRET=your_admin_jwt_secret
 ADMIN_PANEL_PATH=your_secret_admin_path
+ADMIN_COOKIE_SAME_SITE=strict
 ```
 
-For the frontend build, set `VITE_ADMIN_PANEL_PATH` to the exact same value as `ADMIN_PANEL_PATH`.
+`ADMIN_PANEL_PATH` is the only route setting. Vite reads it from `backend/.env` for local builds. When frontend and backend build in separate deployment services, provide that same `ADMIN_PANEL_PATH` value to the frontend build environment. The admin username, password and JWT signing secret stay in the backend environment. Admin APIs still require a server-verified admin session.
 
 > Never commit `.env` files or expose private credentials.
 

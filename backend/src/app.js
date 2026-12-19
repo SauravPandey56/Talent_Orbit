@@ -22,7 +22,7 @@ import feedbackRoutes from "./routes/feedbackRoutes.js";
 import chatbotRoutes from "./routes/chatbotRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import fileRoutes from "./routes/fileRoutes.js";
-import { requireAdminIp, setAdminResponseHeaders } from "./middleware/adminAuthMiddleware.js";
+import { requireAdminIp, requireAdminOrigin, setAdminResponseHeaders } from "./middleware/adminAuthMiddleware.js";
 import { recordAdminAudit } from "./services/adminAuditService.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -131,7 +131,7 @@ app.use((req, _res, next) => {
 
 app.use("/api/auth/login", authRateLimit);
 app.use("/api/auth/register", authRateLimit);
-app.use("/api/admin-auth", setAdminResponseHeaders, requireAdminIp);
+app.use("/api/admin-auth", setAdminResponseHeaders, requireAdminOrigin, requireAdminIp);
 app.use("/api/admin-auth/login", adminLoginRateLimit);
 app.use("/api/applications/apply", protectRateLimit(userRateLimit));
 app.use("/api/users/me/resume", protectRateLimit(userRateLimit));
@@ -151,8 +151,8 @@ app.use("/api/users", userRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/v1/jobs", jobRoutes);
 app.use("/api/applications", applicationRoutes);
-app.use("/api/admin", setAdminResponseHeaders, requireAdminIp, adminRoutes);
-app.use("/api/v1/admin", setAdminResponseHeaders, requireAdminIp, adminRoutes);
+app.use("/api/admin", setAdminResponseHeaders, requireAdminOrigin, requireAdminIp, adminRoutes);
+app.use("/api/v1/admin", setAdminResponseHeaders, requireAdminOrigin, requireAdminIp, adminRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/chatbot", chatbotRoutes);
 app.use("/api/chat", chatRoutes);

@@ -17,8 +17,7 @@ export default function AdminLogin() {
     setBusy(true);
     try {
       const res = await api.post("/admin-auth/login", { username, password });
-      localStorage.setItem("jp_admin_token", res.data.token);
-      localStorage.setItem("jp_admin_user", JSON.stringify(res.data.user));
+      if (res.data.user?.role !== "admin") throw new Error("Admin authentication failed");
       toast.success("Admin authenticated");
       nav(adminPaths.base);
     } catch (err) {

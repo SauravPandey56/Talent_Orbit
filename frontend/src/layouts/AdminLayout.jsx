@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import {
   LayoutDashboard,
   Users,
@@ -53,8 +54,12 @@ export default function AdminLayout() {
   const { user, logout } = useAdminSession();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    const ended = await logout();
+    if (!ended) {
+      toast.error("Could not end the admin session. Check the connection and try again.");
+      return;
+    }
     navigate(adminPaths.login);
   };
 

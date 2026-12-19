@@ -154,7 +154,7 @@ describe("file access", () => {
 
     const response = await request(app)
       .get(`/api/v1/files/resume/${fileId}`)
-      .set(loginAsAdmin(admin));
+      .set(await loginAsAdmin(admin));
 
     expect(response.status).toBe(200);
   });

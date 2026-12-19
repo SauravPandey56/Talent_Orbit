@@ -6,17 +6,17 @@ export const api = axios.create({
   baseURL,
 });
 
-api.interceptors.request.use((config) => {
+export function configureApiRequest(config) {
   const path = config.url || "";
   const adminRequest = path.startsWith("/admin/") || path.startsWith("/v1/admin/") || path.startsWith("/admin-auth/");
   if (adminRequest) {
-    const isLogin = path === "/admin-auth/login";
-    const token = isLogin ? null : localStorage.getItem("jp_admin_token");
-    if (token) config.headers.Authorization = `Bearer ${token}`;
-    else delete config.headers.Authorization;
+    config.withCredentials = true;
+    if (config.headers) delete config.headers.Authorization;
   }
   return config;
-});
+}
+
+api.interceptors.request.use(configureApiRequest);
 
 export function setAuthToken(token) {
   if (token) api.defaults.headers.common.Authorization = `Bearer ${token}`;

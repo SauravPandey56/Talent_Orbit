@@ -49,7 +49,7 @@ describe("saved jobs and recruiter deletion", () => {
     const application = await Application.create({ jobId: job._id, candidateId: candidate._id });
     await User.findByIdAndUpdate(candidate._id, { $addToSet: { savedJobs: job._id } });
 
-    const deleted = await request(app).delete(`/api/admin/users/${recruiter._id}`).set(loginAsAdmin(admin));
+    const deleted = await request(app).delete(`/api/admin/users/${recruiter._id}`).set(await loginAsAdmin(admin));
     const userAfter = await User.findById(candidate._id).lean();
     const applicationAfter = await Application.findById(application._id).lean();
     const list = await request(app).get("/api/users/me/saved-jobs").set(loginAs(candidate));

@@ -73,7 +73,7 @@ describe("public job data and filtering", () => {
     const job = await createJob(recruiter);
 
     const owner = await request(app).get(`/api/jobs/${job._id}`).set(loginAs(recruiter));
-    const adminResponse = await request(app).get(`/api/jobs/${job._id}`).set(loginAsAdmin(admin));
+    const adminResponse = await request(app).get(`/api/jobs/${job._id}`).set(await loginAsAdmin(admin));
     const publicResponse = await request(app).get(`/api/jobs/${job._id}`);
 
     expect(owner.body.job.recruiterId.email).toBe("owner@example.test");

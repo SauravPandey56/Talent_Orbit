@@ -63,6 +63,70 @@ describe("admin authentication boundaries", () => {
     expect(() => jwt.verify(response.body.token, process.env.JWT_SECRET)).toThrow();
   });
 
+  it("sets an HttpOnly admin session cookie that authenticates refresh session checks", async () => {
+    const response = await adminLogin();
+    expect(response.status).toBe(200);
+    expect(response.headers["set-cookie"]).toEqual(expect.arrayContaining([
+      expect.stringMatching(/admin_session=.*; Path=\/api;.*HttpOnly/i),
+    ]));
+    expect(response.headers["set-cookie"].join(";")).toMatch(/SameSite=Strict/i);
+    expect(response.body.token).toBeDefined();
+    const cookie = response.headers["set-cookie"].find((value) => value.startsWith("admin_session="));
+    const session = await request(app).get("/api/admin-auth/me").set("Cookie", cookie.split(";")[0]);
+    expect(session.status).toBe(200);
+    expect(session.body.user.role).toBe("admin");
+    const adminApi = await request(app).get("/api/v1/admin/analytics").set("Cookie", cookie.split(";")[0]);
+    expect(adminApi.status).toBe(200);
+  });
+
+  it("clears the admin session cookie on logout and rejects it afterwards", async () => {
+    const login = await adminLogin();
+    const cookie = login.headers["set-cookie"].find((value) => value.startsWith("admin_session=")).split(";")[0];
+    const logout = await request(app).post("/api/admin-auth/logout").set("Cookie", cookie);
+    expect(logout.status).toBe(200);
+    expect(logout.headers["set-cookie"].join(";")).toMatch(/admin_session=;/i);
+    const session = await request(app).get("/api/admin-auth/me").set("Cookie", cookie);
+    expect(session.status).toBe(401);
+  });
+
+  it("honors an empty allowlist and restricts a configured allowlist", async () => {
+    const previous = process.env.ADMIN_IP_ALLOWLIST;
+    try {
+      process.env.ADMIN_IP_ALLOWLIST = "";
+      const unrestricted = await request(app).get("/api/v1/admin/analytics").set("X-Forwarded-For", "203.0.113.9");
+      expect(unrestricted.status).toBe(401);
+      process.env.ADMIN_IP_ALLOWLIST = "203.0.113.10,198.51.100.0/24";
+      const allowed = await request(app).get("/api/v1/admin/analytics").set("X-Forwarded-For", "203.0.113.10");
+      const cidrAllowed = await request(app).get("/api/v1/admin/analytics").set("X-Forwarded-For", "198.51.100.20");
+      const denied = await request(app).get("/api/v1/admin/analytics").set("X-Forwarded-For", "192.0.2.10");
+      expect(allowed.status).toBe(401);
+      expect(cidrAllowed.status).toBe(401);
+      expect(denied.status).toBe(403);
+    } finally {
+      if (previous === undefined) delete process.env.ADMIN_IP_ALLOWLIST;
+      else process.env.ADMIN_IP_ALLOWLIST = previous;
+    }
+  });
+
+  it("checks browser origins when cross-site admin cookies are enabled", async () => {
+    const previousSameSite = process.env.ADMIN_COOKIE_SAME_SITE;
+    const previousOrigins = process.env.CLIENT_ORIGINS;
+    try {
+      process.env.ADMIN_COOKIE_SAME_SITE = "none";
+      process.env.CLIENT_ORIGINS = "http://localhost:5173";
+      const allowed = await request(app).post("/api/admin-auth/logout").set("Origin", "http://localhost:5173");
+      const rejected = await request(app).post("/api/admin-auth/logout").set("Origin", "https://attacker.example");
+      expect(allowed.status).toBe(401);
+      expect(rejected.status).toBe(403);
+      expect(rejected.body.error.code).toBe("ADMIN_ORIGIN_FORBIDDEN");
+    } finally {
+      if (previousSameSite === undefined) delete process.env.ADMIN_COOKIE_SAME_SITE;
+      else process.env.ADMIN_COOKIE_SAME_SITE = previousSameSite;
+      if (previousOrigins === undefined) delete process.env.CLIENT_ORIGINS;
+      else process.env.CLIENT_ORIGINS = previousOrigins;
+    }
+  });
+
   it.each(["candidate", "recruiter", "admin"])("rejects a normal %s token on admin routes", async (role) => {
     const user = role === "candidate" ? await createCandidate() : role === "recruiter" ? await createRecruiter({ verified: true }) : await createAdmin();
     const response = await request(app).get("/api/v1/admin/analytics").set(loginAs(user));

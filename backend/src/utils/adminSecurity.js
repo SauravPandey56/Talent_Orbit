@@ -10,8 +10,7 @@ export function safeCredentialMatch(actual, expected) {
 
 export function getAdminJwtSecret(env = process.env) {
   if (env.ADMIN_JWT_SECRET) return env.ADMIN_JWT_SECRET;
-  if (env.NODE_ENV === "production" || !env.JWT_SECRET) return "";
-  return crypto.createHmac("sha256", env.JWT_SECRET).update("talent-orbit-admin-development-key").digest("hex");
+  return "";
 }
 
 function ipv4Number(address) {
@@ -33,11 +32,18 @@ export function isIpAllowed(address, allowlist = "") {
 }
 
 export function validateAdminEnvironment(env = process.env) {
-  if (env.NODE_ENV !== "production") return;
-  const missing = ["ADMIN_USERNAME", "ADMIN_PASSWORD", "ADMIN_JWT_SECRET", "ADMIN_PANEL_PATH"].filter((key) => !env[key]);
-  if (missing.length) throw new Error(`Missing production admin environment variables: ${missing.join(", ")}`);
-  if (String(env.ADMIN_PASSWORD).length < 12) throw new Error("ADMIN_PASSWORD must be at least 12 characters in production");
-  if (String(env.ADMIN_JWT_SECRET).length < 32) throw new Error("ADMIN_JWT_SECRET must be at least 32 characters in production");
+  if (env.NODE_ENV === "test") return;
+  const required = ["ADMIN_USERNAME", "ADMIN_PASSWORD", "ADMIN_JWT_SECRET", "ADMIN_PANEL_PATH"];
+  const missing = required.filter((key) => !String(env[key] || "").trim() || String(env[key]).startsWith("replace_with_"));
+  if (missing.length) throw new Error(`Missing or placeholder admin environment variables: ${missing.join(", ")}`);
+  if (String(env.ADMIN_PASSWORD).length < 12) throw new Error("ADMIN_PASSWORD must be at least 12 characters");
+  if (String(env.ADMIN_JWT_SECRET).length < 32) throw new Error("ADMIN_JWT_SECRET must be at least 32 characters");
+  if (env.JWT_SECRET && safeCredentialMatch(env.ADMIN_JWT_SECRET, env.JWT_SECRET)) {
+    throw new Error("ADMIN_JWT_SECRET must differ from JWT_SECRET");
+  }
   const segment = String(env.ADMIN_PANEL_PATH).replace(/^\//, "").replace(/\/$/, "");
   if (segment.length < 12 || !/^[A-Za-z0-9_-]+$/.test(segment)) throw new Error("ADMIN_PANEL_PATH must be a secret path segment with at least 12 characters");
+  const sameSite = String(env.ADMIN_COOKIE_SAME_SITE || "strict").toLowerCase();
+  if (!["strict", "lax", "none"].includes(sameSite)) throw new Error("ADMIN_COOKIE_SAME_SITE must be Strict, Lax, or None");
+  if (sameSite === "none" && env.NODE_ENV !== "production") throw new Error("ADMIN_COOKIE_SAME_SITE=None requires production HTTPS");
 }

@@ -40,7 +40,7 @@ describe("recruiter verification", () => {
     const admin = await createAdmin();
     const approval = await request(app)
       .patch(`/api/v1/admin/recruiters/${recruiter._id}/verification`)
-      .set(loginAsAdmin(admin))
+      .set(await loginAsAdmin(admin))
       .send({ status: "approved" });
 
     expect(approval.status).toBe(200);
@@ -68,7 +68,7 @@ describe("recruiter verification", () => {
 
     const response = await request(app)
       .patch(`/api/v1/admin/recruiters/${recruiter._id}/verification`)
-      .set(loginAsAdmin(admin))
+      .set(await loginAsAdmin(admin))
       .send({ status: "rejected" });
 
     expect(response.status).toBe(400);
