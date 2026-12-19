@@ -4,4 +4,4 @@ node_modules/
 uploads/
 coverage/
 dist/
-build/
+build/audit/
