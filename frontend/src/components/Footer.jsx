@@ -4,7 +4,7 @@ import Logo from "./Logo.jsx";
 
 const GROUPS = [
   { title: "Job seekers", links: [["Find jobs", "/jobs"], ["Remote jobs", "/jobs?workMode=remote"], ["Internships", "/jobs?jobType=internship"], ["Career advice", "/#advice"]] },
-  { title: "Recruiters", links: [["Create a recruiter account", "/register?intent=recruiter"], ["Post a job", "/recruiter/jobs/new"], ["Companies hiring", "/#companies"]] },
+  { title: "Recruiters", links: [["Create a recruiter account", "/register?intent=recruiter"], ["Post a job", "/recruiter/jobs/new"], ["Companies hiring", "/companies"]] },
 ];
 
 export default function Footer() {

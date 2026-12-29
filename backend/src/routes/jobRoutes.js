@@ -9,6 +9,7 @@ import {
   updateJob,
   deleteJob,
   listJobs,
+  listCompanies,
   getJob,
   listRecruiterJobs,
   getRecruiterDashboard,
@@ -18,6 +19,7 @@ import {
 const router = express.Router();
 
 router.get("/", listJobs);
+router.get("/companies", listCompanies);
 router.get("/recommended", protect, requireRole("candidate"), recommendedJobs);
 router.get("/mine/dashboard", protect, requireRole("recruiter", "admin"), getRecruiterDashboard);
 router.get("/mine", protect, requireRole("recruiter", "admin"), listRecruiterJobs);

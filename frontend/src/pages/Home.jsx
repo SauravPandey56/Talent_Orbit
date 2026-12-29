@@ -5,10 +5,9 @@ import { api } from "../utils/api.js";
 import { useAuth } from "../state/AuthContext.jsx";
 import useLoad from "../hooks/useLoad.js";
 import useSavedJobs from "../hooks/useSavedJobs.js";
-import { plural } from "../utils/format.js";
-import Avatar from "../components/ui/Avatar.jsx";
 import EmptyState from "../components/ui/EmptyState.jsx";
 import { ErrorState, ListSkeleton } from "../components/ui/index.jsx";
+import CompanyRow from "../components/jobs/CompanyRow.jsx";
 import JobCard from "../components/jobs/JobCard.jsx";
 import HeroPlate from "../components/home/HeroPlate.jsx";
 import MatchSection from "../components/home/MatchSection.jsx";
@@ -21,18 +20,6 @@ const VIEWS = [
   { label: "Part-time", test: (job) => job.jobType === "part-time", query: "?jobType=part-time" },
   { label: "Internship", test: (job) => job.jobType === "internship", query: "?jobType=internship" },
 ];
-
-function groupCompanies(jobs) {
-  const companies = new Map();
-  for (const job of jobs) {
-    const { _id: id, company } = job.recruiterId || {};
-    if (!id || !company?.name) continue;
-    const entry = companies.get(id) || { id, ...company, count: 0 };
-    entry.count += 1;
-    companies.set(id, entry);
-  }
-  return [...companies.values()].sort((a, b) => b.count - a.count).slice(0, 8);
-}
 
 function groupCategories(jobs) {
   const counts = new Map();
@@ -89,11 +76,11 @@ export default function Home() {
   const { isAuthed } = useAuth();
   const save = useSavedJobs();
   const [view, setView] = useState(VIEWS[0]);
-  // One request feeds the listings, the company directory and the category index.
+  // One request feeds the listings and the category index.
   const { data, loading, error, reload } = useLoad(() => api.get("/jobs", { params: { limit: 50, page: 1, sort: "newest" } }).then((res) => res.data));
   const jobs = data?.items || [];
   const complete = data?.pages <= 1;
-  const companies = useMemo(() => groupCompanies(jobs), [data]);
+  const companies = useLoad(() => api.get("/jobs/companies", { params: { limit: 6 } }).then((res) => res.data));
   const categories = useMemo(() => groupCategories(jobs), [data]);
   const views = VIEWS.filter((item) => jobs.some(item.test));
   const shown = jobs.filter(view.test).slice(0, 6);
@@ -132,24 +119,19 @@ export default function Home() {
         </div>
       </section>
 
-      {companies.length > 0 && (
-        <section id="companies" className="border-t border-line py-16 sm:py-20">
-          <div className="page grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
-            <div>
-              <h2 className="text-title">Companies hiring now</h2>
-              <ul className="mt-5 border-t border-line">
-                {companies.map((company) => (
-                  <li key={company.id} className="relative flex items-center gap-4 border-b border-line py-4">
-                    <Avatar name={company.name} fileId={company.logoFileId} square size="h-12 w-12" />
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-medium"><Link to={`/jobs?q=${encodeURIComponent(company.name)}`} className="after:absolute after:inset-0 hover:text-accent">{company.name}</Link></h3>
-                      {company.description && <p className="line-clamp-2 text-sm text-ink-2">{company.description}</p>}
-                    </div>
-                    <span className="tabular shrink-0 text-sm text-ink-2">{complete ? plural(company.count, "open role") : "View roles"}</span>
-                  </li>
-                ))}
-              </ul>
+      <section id="companies" className="border-t border-line py-16 sm:py-20">
+        <div className="page grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
+          <div>
+            <h2 className="text-title">Companies on TalentOrbit</h2>
+            <div className="mt-5 border-t border-line">
+              {companies.loading && !companies.data ? <ListSkeleton flush rows={4} label="Loading companies" />
+                : companies.error ? <ErrorState title="Companies could not be loaded" onRetry={companies.reload} />
+                  : companies.data.items.length ? <ul>{companies.data.items.map((company) => <CompanyRow key={company._id} company={company} headingLevel="h3" />)}</ul>
+                    : <p className="py-6 text-ink-2">No companies listed yet</p>}
             </div>
+            {companies.data?.total > companies.data?.items.length && <Link to="/companies" className="btn btn-secondary btn-lg mt-6">See all {companies.data.total} companies</Link>}
+          </div>
+          {categories.length > 0 && (
             <div>
               <h2 className="text-title">Browse by field</h2>
               <ul className="mt-5 border-t border-line">
@@ -158,9 +140,9 @@ export default function Home() {
                 ))}
               </ul>
             </div>
-          </div>
-        </section>
-      )}
+          )}
+        </div>
+      </section>
 
       <MatchSection />
       <RecruiterBand />

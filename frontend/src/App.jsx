@@ -19,6 +19,7 @@ const Login = lazy(() => import("./pages/Login.jsx"));
 const Register = lazy(() => import("./pages/Register.jsx"));
 const AdminLogin = lazy(() => import("./pages/AdminLogin.jsx"));
 const Jobs = lazy(() => import("./pages/Jobs.jsx"));
+const Companies = lazy(() => import("./pages/Companies.jsx"));
 const JobDetails = lazy(() => import("./pages/JobDetails.jsx"));
 const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
 const Profile = lazy(() => import("./pages/Profile.jsx"));
@@ -42,7 +43,7 @@ const AdminCompanies = lazy(() => import("./pages/AdminCompanies.jsx"));
 const AdminActivityLogs = lazy(() => import("./pages/AdminActivityLogs.jsx"));
 
 const RECRUITER_ROLES = ["recruiter", "admin"];
-const PUBLIC_PAGE = /^\/(?:$|login$|register$|jobs(?:\/|$))/;
+const PUBLIC_PAGE = /^\/(?:$|login$|register$|companies$|jobs(?:\/|$))/;
 
 function NotFound() {
   useTitle("Page not found");
@@ -91,6 +92,7 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               {adminPaths.login && <Route path={adminPaths.login} element={<AdminLogin />} />}
               <Route path="/register" element={<Register />} />
+              <Route path="/companies" element={<Companies />} />
               <Route path="/jobs" element={<Jobs />} />
               <Route path="/jobs/:id" element={<JobDetails />} />
 

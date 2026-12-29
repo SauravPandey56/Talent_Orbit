@@ -142,6 +142,25 @@ export async function getJob(req, res) {
   return res.json({ job });
 }
 
+/** Public company directory: approved recruiters, plus any others whose jobs are already public. */
+export async function listCompanies(req, res) {
+  const page = req.query.page === undefined ? 1 : Number(req.query.page);
+  const limitValue = req.query.limit === undefined ? 12 : Number(req.query.limit);
+  if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limitValue) || limitValue < 1)
+    return res.status(400).json({ error: { code: "INVALID_PAGINATION", message: "Page and limit must be positive integers" } });
+  const limit = Math.min(50, limitValue);
+  const [result] = await User.aggregate([
+    { $match: { role: "recruiter", isBlocked: { $ne: true }, verificationStatus: { $ne: "rejected" }, "company.name": { $nin: [null, ""] } } },
+    { $lookup: { from: Job.collection.name, localField: "_id", foreignField: "recruiterId", pipeline: [{ $match: publicJobVisibility() }, { $project: { _id: 1 } }], as: "jobs" } },
+    { $match: { $or: [{ verificationStatus: "approved" }, { "jobs.0": { $exists: true } }] } },
+    { $project: { name: "$company.name", logoFileId: "$company.logoFileId", description: "$company.description", openJobs: { $size: "$jobs" } } },
+    { $sort: { openJobs: -1, name: 1, _id: 1 } },
+    { $facet: { items: [{ $skip: (page - 1) * limit }, { $limit: limit }], count: [{ $count: "total" }] } },
+  ]);
+  const total = result.count[0]?.total || 0;
+  return res.json({ page, limit, total, pages: Math.ceil(total / limit), items: result.items });
+}
+
 export async function listJobs(req, res) {
   const pageValue = req.query.page === undefined ? 1 : Number(req.query.page);
   const limitValue = req.query.limit === undefined ? 10 : Number(req.query.limit);
@@ -186,6 +205,10 @@ export async function listJobs(req, res) {
       { $text: { $search: q } },
       { recruiterId: { $in: companyMatches.map((user) => user._id) } },
     ] });
+  }
+  if (req.query.company) {
+    if (!mongoose.isValidObjectId(req.query.company)) return res.status(400).json({ error: { code: "INVALID_ID", message: "Invalid company id" } });
+    filter.recruiterId = req.query.company;
   }
   if (category) filter.category = category;
   if (location) filter.location = { $regex: escapeRegex(location), $options: "i" };

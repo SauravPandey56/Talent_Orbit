@@ -66,15 +66,15 @@ export function ConfirmDialog({ open, title, children, onCancel, onConfirm, conf
 }
 
 export function Skeleton({ className = "h-5 w-full" }) {
-  return <div aria-hidden="true" className={`rounded-md bg-sunken ${className}`} />;
+  return <div aria-hidden="true" className={`rounded-md bg-ink/10 motion-safe:animate-pulse ${className}`} />;
 }
 
-/** Placeholder rows that match the height of the list they stand in for. */
-export function ListSkeleton({ rows = 5, label = "Loading" }) {
+/** Placeholder rows that match the list they stand in for. `flush` suits lists without a panel. */
+export function ListSkeleton({ rows = 5, flush = false, label = "Loading" }) {
   return (
     <div role="status" aria-label={label} className="divide-y divide-line">
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="flex items-center gap-4 p-4">
+        <div key={index} className={`flex items-center gap-4 py-4 ${flush ? "" : "px-4"}`}>
           <Skeleton className="h-10 w-10 shrink-0" />
           <div className="grid flex-1 gap-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-1/3" /></div>
           <Skeleton className="hidden h-4 w-24 sm:block" />

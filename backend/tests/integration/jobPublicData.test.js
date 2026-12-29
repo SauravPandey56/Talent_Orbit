@@ -45,6 +45,38 @@ describe("public job data and filtering", () => {
     expect(response.body.items).toHaveLength(included.length);
   });
 
+  it("lists public companies with their open jobs and no private data", async () => {
+    const company = (name) => ({ name, description: "About us" });
+    const hiring = await createRecruiter({ verified: true, email: "secret@example.test", company: company("Hiring Co") });
+    const idle = await createRecruiter({ verified: true, company: company("Idle Co") });
+    await createRecruiter({ verificationStatus: "pending", company: company("Pending Co") });
+    await createRecruiter({ verified: true, isBlocked: true, company: company("Blocked Co") });
+    const rejected = await createRecruiter({ verificationStatus: "rejected", company: company("Rejected Co") });
+    const job = await createJob(hiring);
+    await createJob(hiring, { isActive: false });
+    await createJob(rejected);
+
+    const all = await request(app).get("/api/jobs/companies");
+    expect(all.status).toBe(200);
+    expect(all.body.items).toEqual([
+      { _id: String(hiring._id), name: "Hiring Co", description: "About us", openJobs: 1 },
+      { _id: String(idle._id), name: "Idle Co", description: "About us", openJobs: 0 },
+    ]);
+
+    const second = await request(app).get("/api/jobs/companies").query({ page: 2, limit: 1 });
+    expect(second.body).toMatchObject({ page: 2, pages: 2, total: 2, items: [{ name: "Idle Co" }] });
+    expect((await request(app).get("/api/jobs/companies").query({ page: 0 })).status).toBe(400);
+
+    const jobs = await request(app).get("/api/jobs").query({ company: String(hiring._id) });
+    expect(jobs.body.items.map((item) => item._id)).toEqual([String(job._id)]);
+    expect((await request(app).get("/api/jobs").query({ company: "nope" })).status).toBe(400);
+  });
+
+  it("returns an empty company list when none are listed", async () => {
+    const response = await request(app).get("/api/jobs/companies");
+    expect(response.body).toMatchObject({ total: 0, items: [] });
+  });
+
   it("rejects invalid salary bounds", async () => {
     const negative = await request(app).get("/api/jobs").query({ minSalary: -1 });
     const nonNumeric = await request(app).get("/api/jobs").query({ maxSalary: "abc" });

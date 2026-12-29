@@ -10,7 +10,7 @@ import ProfileMenu from "./ProfileMenu.jsx";
 const LINKS = {
   guest: [
     { to: "/jobs", label: "Find jobs" },
-    { to: "/#companies", label: "Companies" },
+    { to: "/companies", label: "Companies" },
     { to: "/#advice", label: "Career advice" },
     { to: "/register?intent=recruiter", label: "For recruiters" },
   ],

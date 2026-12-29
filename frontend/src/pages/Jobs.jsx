@@ -38,14 +38,16 @@ export default function Jobs() {
   useEffect(() => setKeyword(q), [q]);
 
   const filters = Object.fromEntries(FILTER_KEYS.map((key) => [key, params.get(key) || ""]));
-  // `experience` has no control here, but older links use it and the API still accepts it.
-  const chips = [...FILTER_KEYS, "experience"].map((key) => [key, params.get(key)]).filter(([, value]) => value);
+  // No controls for these: company links set `company`, and older links use `experience`.
+  const chips = [...FILTER_KEYS, "company", "experience"].map((key) => [key, params.get(key)]).filter(([, value]) => value);
 
   const query = params.toString();
   const { data, loading, error, reload } = useLoad(
     () => api.get("/jobs", { params: { ...Object.fromEntries([...params].filter(([, value]) => value)), sort, page, limit: 12 } }).then((res) => res.data),
     [query],
   );
+
+  const chipText = (key, value) => (key === "company" ? data?.items[0]?.recruiterId?.company?.name || "One company" : CHIP_TEXT[key](value));
 
   const update = (changes) => {
     const next = new URLSearchParams(params);
@@ -93,7 +95,7 @@ export default function Jobs() {
           {chips.length > 0 && (
             <ul aria-label="Active filters" className="mt-3 flex flex-wrap gap-2">
               {chips.map(([key, value]) => (
-                <li key={key}><button type="button" onClick={() => update({ [key]: "" })} aria-label={`Remove filter: ${CHIP_TEXT[key](value)}`} className="btn btn-sm max-w-full bg-accent-soft text-ink hover:bg-sunken"><span className="truncate">{CHIP_TEXT[key](value)}</span><X size={14} strokeWidth={1.5} aria-hidden="true" /></button></li>
+                <li key={key}><button type="button" onClick={() => update({ [key]: "" })} aria-label={`Remove filter: ${chipText(key, value)}`} className="btn btn-sm max-w-full bg-accent-soft text-ink hover:bg-sunken"><span className="truncate">{chipText(key, value)}</span><X size={14} strokeWidth={1.5} aria-hidden="true" /></button></li>
               ))}
             </ul>
           )}
