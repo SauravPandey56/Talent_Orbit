@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="none"/>
-  <path d="M15 21h34M32 14v36" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <style>:root{color:rgb(11 102 93)}@media (prefers-color-scheme:dark){:root{color:rgb(88 196 180)}}</style>
+  <path d="M22 66C28 38 50 22 74 22C98 22 112 40 106 64C100 88 78 106 54 106C30 106 16 94 22 66Z" stroke="currentColor" stroke-width="10"/>
+  <circle cx="64" cy="64" r="15" fill="currentColor"/>
 </svg>

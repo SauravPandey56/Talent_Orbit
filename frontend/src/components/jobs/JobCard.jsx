@@ -1,48 +1,48 @@
+import { memo } from "react";
 import { Link } from "react-router-dom";
 import { Bookmark } from "lucide-react";
-import { memo } from "react";
-import { motion } from "framer-motion";
-import { SuccessButton } from "../motion/InteractionPrimitives.jsx";
-import { MOTION } from "../motion/motionTokens.js";
+import Avatar from "../ui/Avatar.jsx";
+import { companyName, experienceLabel, modeLabel, plural, salaryLabel, timeAgo, typeLabel } from "../../utils/format.js";
 
-function workModeLabel(mode) {
-  if (mode === "remote") return "Remote";
-  if (mode === "hybrid") return "Hybrid";
-  return "On-site";
+export function SaveButton({ saved, pending, onToggle, withLabel = false }) {
+  return (
+    <button type="button" aria-pressed={saved} aria-label={withLabel ? undefined : saved ? "Remove from saved jobs" : "Save job"} disabled={pending} onClick={onToggle} className={withLabel ? "btn btn-secondary btn-lg" : "btn btn-ghost btn-icon relative z-10"}>
+      <Bookmark size={18} strokeWidth={1.5} aria-hidden="true" className={saved ? "fill-current text-accent" : ""} />
+      {withLabel && (saved ? "Saved" : "Save job")}
+    </button>
+  );
 }
 
-function JobCard({ job, saved, onToggleSave, showSave, saveStatus = "idle" }) {
-  const company = job.recruiterId?.company?.name || job.recruiterId?.name || "Company details unavailable";
-  const matchedSkills = Array.isArray(job.matchedSkills) ? job.matchedSkills : [];
-  const requiredSkills = Array.isArray(job.requiredSkills) ? job.requiredSkills : [];
-  const missingSkills = requiredSkills.filter((skill) => !matchedSkills.some((matched) => matched.toLowerCase() === skill.toLowerCase()));
-
+/** One listing as a row. The title link covers the row, so the whole of it is a target. */
+function JobCard({ job, save, headingLevel: Heading = "h2" }) {
+  const company = companyName(job);
+  const matched = job.matchedSkills || [];
+  const required = job.requiredSkills || [];
   return (
-    <motion.article layoutId={`job-${job._id}`} transition={{ layout: { duration: MOTION.page, ease: MOTION.ease } }} className="press-feedback border-b border-[var(--border-subtle)] py-5 transition-colors hover:border-[var(--color-emerald)]/50">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <Link to={`/jobs/${job._id}`} className="font-display text-xl font-semibold leading-tight text-[var(--text-main)] hover:text-[var(--color-emerald)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-emerald)]">
-            {job.title}
-          </Link>
-          <p className="mt-1 truncate text-sm text-[var(--text-muted)]">{company} <span aria-hidden="true">·</span> {job.location || "Location not specified"}</p>
+    <article className="relative flex gap-4 px-4 py-5 transition-colors hover:bg-bg sm:px-5">
+      <Avatar name={company} fileId={job.recruiterId?.company?.logoFileId} square />
+      <div className="min-w-0 flex-1">
+        <div className="gap-6 sm:flex sm:justify-between">
+          <div className="min-w-0">
+            <Heading className="text-base font-medium leading-snug text-ink">
+              <Link to={`/jobs/${job._id}`} className="after:absolute after:inset-0 hover:text-accent">{job.title}</Link>
+            </Heading>
+            <p className="mt-0.5 text-sm text-ink-2">{company}, {job.location || "location not listed"}</p>
+          </div>
+          <div className="mt-2 flex shrink-0 flex-wrap items-baseline gap-x-3 whitespace-nowrap text-sm sm:mt-0 sm:block sm:text-right">
+            <p className="font-medium leading-snug text-ink sm:text-base">{salaryLabel(job)}</p>
+            {job.createdAt && <p className="text-ink-3 sm:mt-0.5">{timeAgo(job.createdAt)}</p>}
+          </div>
         </div>
-        {showSave && <SuccessButton type="button" aria-label={saved ? "Remove from saved" : "Save job"} disabled={saveStatus === "pending"} status={saveStatus} onClick={() => onToggleSave?.(job._id, saved)} className="rounded-md p-2 text-[var(--text-muted)] transition-colors hover:text-[var(--color-emerald)]"><Bookmark className={`bookmark-icon h-5 w-5 ${saved ? "is-saved fill-current text-[var(--color-emerald)]" : ""}`} /></SuccessButton>}
+        <p className="mt-2 text-sm text-ink-3">
+          {[modeLabel(job.workMode), typeLabel(job.jobType), experienceLabel(job.experienceLevel), job.openings > 1 ? plural(job.openings, "opening") : ""].filter(Boolean).join(" · ")}
+        </p>
+        {Number.isFinite(job.matchPercent) && matched.length > 0 && (
+          <p className="mt-2 text-sm text-ink-2"><span className="tabular font-medium text-accent">{job.matchPercent}% match</span> on {matched.join(", ")}{required.length > matched.length ? `. Also asks for ${required.filter((skill) => !matched.includes(skill)).join(", ")}` : ""}</p>
+        )}
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--text-main)]">
-        <span>{job.salaryMin || job.salaryMax ? `₹${job.salaryMin || 0}–${job.salaryMax || "—"} LPA` : "Salary not listed"}</span>
-        <span aria-hidden="true" className="text-[var(--text-muted)]">·</span><span className="capitalize">{job.jobType || "Type not specified"}</span>
-        <span aria-hidden="true" className="text-[var(--text-muted)]">·</span><span>{job.openings ?? 1} openings</span>
-        {Number.isFinite(Number(job.matchPercent)) && <span className="font-semibold text-[var(--color-emerald)]">{job.matchPercent}% match</span>}
-      </div>
-      {matchedSkills.length > 0 && <div className="mt-3 rounded-lg bg-[var(--color-ivory)] p-3 text-xs text-[var(--text-main)] dark:bg-slate-800/60 motion-safe:animate-[chip-fade-in_180ms_ease-out_both]">
-        <p><span className="font-semibold text-[var(--color-emerald)]">Matched:</span> {matchedSkills.join(", ")}</p>
-        {missingSkills.length > 0 && <p className="mt-1"><span className="font-semibold text-[var(--text-muted)]">Skills to develop:</span> {missingSkills.join(", ")}</p>}
-      </div>}
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <span className="text-xs text-[var(--text-muted)]">{job.experienceLevel ? `${job.experienceLevel} years experience` : "Experience not specified"} <span aria-hidden="true">·</span> {workModeLabel(job.workMode)}</span>
-        <Link to={`/jobs/${job._id}`} className="shrink-0 text-sm font-semibold text-[var(--color-emerald)] hover:underline">View role</Link>
-      </div>
-    </motion.article>
+      {save?.canSave && <div className="-mr-2 -mt-2 shrink-0"><SaveButton saved={save.saved.has(String(job._id))} pending={save.pendingId === String(job._id)} onToggle={() => save.toggle(job._id)} /></div>}
+    </article>
   );
 }
 

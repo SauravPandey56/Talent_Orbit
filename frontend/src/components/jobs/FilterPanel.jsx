@@ -1,125 +1,79 @@
-/** Left-column job filters — controlled via URL search params from parent. */
-export default function FilterPanel({
-  q,
-  location,
-  skills,
-  category,
-  experience,
-  experienceMin,
-  experienceMax,
-  jobType,
-  postedWithin,
-  minSalary,
-  maxSalary,
-  workMode,
-  onChange,
-}) {
-  const row = "space-y-1.5";
-  const label = "text-xs font-semibold uppercase tracking-wide text-slate-500";
-  const input =
-    "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-dark shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+import { useEffect, useState } from "react";
+import { CATEGORIES, JOB_TYPES, WORK_MODES } from "../../utils/format.js";
+import { Button, Input, Select } from "../ui/index.jsx";
+
+export const FILTER_KEYS = ["location", "category", "workMode", "jobType", "skills", "experienceMin", "experienceMax", "minSalary", "maxSalary", "postedWithin"];
+
+function rangeError(min, max) {
+  return min !== "" && max !== "" && Number(min) > Number(max) ? "The minimum is above the maximum." : "";
+}
+
+/** Filters are edited as a draft and applied together, so typing never fires a request per key. */
+export default function FilterPanel({ values, onApply, onClear }) {
+  const [draft, setDraft] = useState(values);
+  const signature = JSON.stringify(values);
+  useEffect(() => setDraft(JSON.parse(signature)), [signature]);
+
+  const set = (key) => (event) => setDraft((current) => ({ ...current, [key]: event.target.value }));
+  // Menus apply at once; there is nothing left to type.
+  const setNow = (key) => (event) => {
+    const next = { ...draft, [key]: event.target.value };
+    if (rangeError(draft.experienceMin, draft.experienceMax) || rangeError(draft.minSalary, draft.maxSalary)) setDraft(next);
+    else onApply(next);
+  };
+  const experienceError = rangeError(draft.experienceMin, draft.experienceMax);
+  const salaryError = rangeError(draft.minSalary, draft.maxSalary);
+  const categories = draft.category && !CATEGORIES.includes(draft.category) ? [draft.category, ...CATEGORIES] : CATEGORIES;
+  const dirty = JSON.stringify(draft) !== signature;
+
+  const submit = (event) => {
+    event.preventDefault();
+    if (!experienceError && !salaryError) onApply(draft);
+  };
 
   return (
-    <div className="space-y-5 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-card">
-      <div>
-        <h2 className="text-sm font-bold text-dark">Filters</h2>
-        <p className="mt-0.5 text-xs text-slate-500">Refine listings</p>
-      </div>
-
-      <div className={row}>
-        <label className={label} htmlFor="flt-q">
-          Keywords
-        </label>
-        <input id="flt-q" className={input} placeholder="Title, stack, company" value={q} onChange={(e) => onChange("q", e.target.value)} />
-      </div>
-
-      <div className={row}>
-        <label className={label} htmlFor="flt-loc">
-          Location
-        </label>
-        <input id="flt-loc" className={input} placeholder="City or remote" value={location} onChange={(e) => onChange("location", e.target.value)} />
-      </div>
-
-      <div className={row}>
-        <label className={label} htmlFor="flt-skills">
-          Skills
-        </label>
-        <input id="flt-skills" className={input} placeholder="react, node…" value={skills} onChange={(e) => onChange("skills", e.target.value)} />
-      </div>
-
-      <div className={row}>
-        <label className={label} htmlFor="flt-cat">
-          Category
-        </label>
-        <input id="flt-cat" className={input} placeholder="Engineering" value={category} onChange={(e) => onChange("category", e.target.value)} />
-      </div>
-
-      <div className={row}>
-        <label className={label} htmlFor="flt-exp">
-          Experience
-        </label>
-        <input id="flt-exp" className={input} placeholder="e.g. 2-4" value={experience} onChange={(e) => onChange("experience", e.target.value)} />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className={row}>
-          <label className={label} htmlFor="flt-exp-min">Min years</label>
-          <input id="flt-exp-min" type="number" min="0" className={input} value={experienceMin} onChange={(e) => onChange("experienceMin", e.target.value)} />
+    <form onSubmit={submit} className="grid gap-5" aria-label="Job filters">
+      <Input label="Location" placeholder="City" value={draft.location} onChange={set("location")} />
+      <Select label="Work mode" value={draft.workMode} onChange={setNow("workMode")}>
+        <option value="">Any</option>
+        {Object.entries(WORK_MODES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </Select>
+      <Select label="Job type" value={draft.jobType} onChange={setNow("jobType")}>
+        <option value="">Any</option>
+        {Object.entries(JOB_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </Select>
+      <Select label="Field" value={draft.category} onChange={setNow("category")}>
+        <option value="">Any</option>
+        {categories.map((name) => <option key={name}>{name}</option>)}
+      </Select>
+      <Input label="Skills" hint="Separate with commas. Jobs must ask for all of them." placeholder="React, SQL" value={draft.skills} onChange={set("skills")} />
+      <fieldset>
+        <legend className="field-label">Years of experience</legend>
+        <div className="mt-1.5 grid grid-cols-2 gap-2">
+          <input aria-label="Minimum years" type="number" min="0" placeholder="Min" className="field" value={draft.experienceMin} onChange={set("experienceMin")} />
+          <input aria-label="Maximum years" type="number" min="0" placeholder="Max" className="field" value={draft.experienceMax} onChange={set("experienceMax")} />
         </div>
-        <div className={row}>
-          <label className={label} htmlFor="flt-exp-max">Max years</label>
-          <input id="flt-exp-max" type="number" min="0" className={input} value={experienceMax} onChange={(e) => onChange("experienceMax", e.target.value)} />
+        {experienceError && <p role="alert" className="field-error mt-1.5">{experienceError}</p>}
+      </fieldset>
+      <fieldset>
+        <legend className="field-label">Yearly salary (₹)</legend>
+        <div className="mt-1.5 grid grid-cols-2 gap-2">
+          <input aria-label="Minimum salary" type="number" min="0" step="any" placeholder="Min" className="field" value={draft.minSalary} onChange={set("minSalary")} />
+          <input aria-label="Maximum salary" type="number" min="0" step="any" placeholder="Max" className="field" value={draft.maxSalary} onChange={set("maxSalary")} />
         </div>
+        {salaryError && <p role="alert" className="field-error mt-1.5">{salaryError}</p>}
+      </fieldset>
+      <Select label="Posted" value={draft.postedWithin} onChange={setNow("postedWithin")}>
+        <option value="">Any time</option>
+        <option value="1">Last 24 hours</option>
+        <option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option>
+      </Select>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={!dirty} className="flex-1">Apply filters</Button>
+        <Button variant="ghost" onClick={onClear}>Clear</Button>
       </div>
-
-      <div className={row}>
-        <label className={label} htmlFor="flt-job-type">Job type</label>
-        <select id="flt-job-type" className={input} value={jobType} onChange={(e) => onChange("jobType", e.target.value)}>
-          <option value="">Any type</option>
-          <option value="full-time">Full-time</option>
-          <option value="part-time">Part-time</option>
-          <option value="contract">Contract</option>
-          <option value="internship">Internship</option>
-        </select>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className={row}>
-          <label className={label} htmlFor="flt-min">
-            Min salary (₹)
-          </label>
-          <input id="flt-min" type="number" className={input} placeholder="0" value={minSalary} onChange={(e) => onChange("minSalary", e.target.value)} />
-        </div>
-        <div className={row}>
-          <label className={label} htmlFor="flt-max">
-            Max salary (₹)
-          </label>
-          <input id="flt-max" type="number" className={input} placeholder="—" value={maxSalary} onChange={(e) => onChange("maxSalary", e.target.value)} />
-        </div>
-      </div>
-
-      <div className={row}>
-        <label className={label} htmlFor="flt-mode">
-          Work mode
-        </label>
-        <select id="flt-mode" className={input} value={workMode} onChange={(e) => onChange("workMode", e.target.value)}>
-          <option value="">Any</option>
-          <option value="remote">Remote</option>
-          <option value="hybrid">Hybrid</option>
-          <option value="onsite">On-site</option>
-        </select>
-      </div>
-
-      <div className={row}>
-        <label className={label} htmlFor="flt-posted">Posted within</label>
-        <select id="flt-posted" className={input} value={postedWithin} onChange={(e) => onChange("postedWithin", e.target.value)}>
-          <option value="">Any time</option>
-          <option value="1">24 hours</option>
-          <option value="7">7 days</option>
-          <option value="30">30 days</option>
-          <option value="90">90 days</option>
-        </select>
-      </div>
-    </div>
+    </form>
   );
 }

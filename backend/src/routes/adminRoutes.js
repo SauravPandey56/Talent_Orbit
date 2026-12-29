@@ -23,6 +23,7 @@ import {
   blockUser,
   unblockUser,
   removeJob,
+  listAuditLogs,
 } from "../controllers/adminController.js";
 
 const router = express.Router();
@@ -30,6 +31,7 @@ const router = express.Router();
 router.use(requireAdminToken, auditAdminWrite);
 
 router.get("/analytics", analytics);
+router.get("/audit-logs", listAuditLogs);
 router.get("/jobs", listJobsAdmin);
 router.get("/users", listUsers);
 router.put("/users/:id", updateUserAdmin);

@@ -11,6 +11,12 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const clearSession = () => {
+    setToken(null);
+    setUser(null);
+    setAuthToken(null);
+  };
+
   useEffect(() => {
     const raw = localStorage.getItem(LS_KEY);
     if (raw) {
@@ -20,6 +26,10 @@ export function AuthProvider({ children }) {
           setToken(parsed.token);
           setAuthToken(parsed.token);
           setUser(parsed.user || null);
+          // The stored profile can be stale, and the token can have expired since the last visit.
+          api.get("/auth/me")
+            .then((res) => setUser(res.data.user))
+            .catch((error) => { if ([401, 403].includes(error?.response?.status)) clearSession(); });
         }
       } catch {
         // ignore
@@ -38,7 +48,7 @@ export function AuthProvider({ children }) {
     setToken(res.data.token);
     setAuthToken(res.data.token);
     setUser(res.data.user);
-    toast.success("Welcome back");
+    toast.success("Signed in");
   };
 
   const register = async (payload) => {
@@ -50,10 +60,8 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
-    setToken(null);
-    setUser(null);
-    setAuthToken(null);
-    toast("Logged out");
+    clearSession();
+    toast("Signed out");
   };
 
   const refreshMe = async () => {

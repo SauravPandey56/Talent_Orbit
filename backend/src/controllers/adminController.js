@@ -4,6 +4,7 @@ import { Application } from "../models/Application.js";
 import { Feedback, FEEDBACK_STATUS } from "../models/Feedback.js";
 import mongoose from "mongoose";
 import { closeRecruiterJobs } from "../services/recruiterDeletionService.js";
+import { AdminAuditLog } from "../models/AdminAuditLog.js";
 
 function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -561,3 +562,12 @@ export async function deleteJobHard(req, res) {
   return res.json({ ok: true });
 }
 
+export async function listAuditLogs(req, res) {
+  const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
+  const limit = Math.min(100, Math.max(1, Math.floor(Number(req.query.limit)) || 50));
+  const [logs, total] = await Promise.all([
+    AdminAuditLog.find({}).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).populate("actorId", "name").lean(),
+    AdminAuditLog.countDocuments({}),
+  ]);
+  return res.json({ logs, total, page, pages: Math.ceil(total / limit) || 1, limit });
+}

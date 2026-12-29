@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { Moon, Sun } from "lucide-react";
 
 const ThemeContext = createContext(null);
 const STORAGE_KEY = "talent-orbit-theme";
@@ -16,17 +17,25 @@ export default function ThemeProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.documentElement.classList.toggle("dark", theme === "dark");
     window.localStorage.setItem(STORAGE_KEY, theme);
   }, [theme]);
 
   return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>;
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ className = "btn btn-ghost btn-icon" }) {
   const { theme, setTheme } = useContext(ThemeContext);
   const next = theme === "dark" ? "light" : "dark";
-  return <button type="button" aria-label={`Switch to ${next} mode`} onClick={() => setTheme(next)} className="press-feedback inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] text-sm font-medium text-[var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" title={`Switch to ${next} mode`}><span aria-hidden="true" className={`theme-icon ${next === "light" ? "is-rotated" : ""}`}>{next === "dark" ? "◐" : "☼"}</span></button>;
+  const Icon = next === "dark" ? Moon : Sun;
+  return (
+    <button type="button" aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`} onClick={() => setTheme(next)} className={className}>
+      <Icon size={18} strokeWidth={1.5} aria-hidden="true" />
+    </button>
+  );
+}
+
+export function useTheme() {
+  return useContext(ThemeContext);
 }
 
 export function useReducedMotion() {

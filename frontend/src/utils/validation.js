@@ -18,3 +18,10 @@ export function isStrongPassword(value) {
   if (!/[^A-Za-z0-9]/.test(value)) return false;
   return true;
 }
+
+/** Mirrors the API's resume rules so the person hears about a problem before uploading. */
+export function validateResume(file) {
+  if (!file || !/\.pdf$/i.test(file.name)) return "Choose a PDF file.";
+  if (file.size > 2 * 1024 * 1024) return "The resume must be 2 MB or smaller.";
+  return "";
+}

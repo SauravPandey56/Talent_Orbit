@@ -1,69 +1,56 @@
-import { Activity, Shield, UserX, Briefcase, Building, LogIn, HardDrive } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import AdminTable from "../components/admin/AdminTable.jsx";
+import { Badge, PageHeader, Pagination } from "../components/ui/index.jsx";
+import useLoad from "../hooks/useLoad.js";
+import useTitle from "../hooks/useTitle.js";
+import { api } from "../utils/api.js";
+import { formatDateTime, sentence } from "../utils/format.js";
+
+const NAMED = {
+  "admin.login.success": "Signed in",
+  "admin.login.failure": "Failed sign-in",
+  "admin.login.rate_limited": "Sign-in blocked after too many attempts",
+  "admin.login.ip_denied": "Sign-in refused from this network",
+  "admin.logout": "Signed out",
+};
+const ROUTES = [
+  [/^PUT .*\/users\/[^/]+$/, "Edited an account"],
+  [/^DELETE .*\/users\/[^/]+$/, "Deleted an account"],
+  [/\/users\/[^/]+\/reset-password$/, "Set a new password"],
+  [/\/users\/[^/]+\/unblock$/, "Unblocked a user"],
+  [/\/users\/[^/]+\/block$/, "Blocked a user"],
+  [/\/users\/[^/]+\/unflag$/, "Cleared a user flag"],
+  [/\/users\/[^/]+\/flag$/, "Flagged a user"],
+  [/\/(verification|verify-recruiter)$/, "Reviewed a recruiter"],
+  [/\/jobs\/[^/]+\/remove$/, "Took down a job"],
+  [/\/jobs\/[^/]+\/delete$/, "Deleted a job"],
+  [/\/jobs\/[^/]+\/unflag$/, "Cleared a job flag"],
+  [/\/jobs\/[^/]+\/flag$/, "Flagged a job"],
+  [/\/feedback\/[^/]+\/resolve$/, "Resolved feedback"],
+  [/^DELETE .*\/feedback\/[^/]+$/, "Deleted feedback"],
+];
+
+export function describeAction({ action, method, path }) {
+  const request = `${method} ${String(path || "").split("?")[0]}`;
+  return NAMED[action] || ROUTES.find(([pattern]) => pattern.test(request))?.[1] || sentence(action);
+}
 
 export default function AdminActivityLogs() {
-  const logs = [
-    { id: 1, action: "Admin approved recruiter account for 'TechNova'", user: "admin_sarah", time: "10 minutes ago", icon: Building, color: "text-emerald-500", bg: "bg-emerald-100 outline-emerald-50" },
-    { id: 2, action: "Removed job post 'Senior React Dev' due to spam flags", user: "system_auto", time: "1 hour ago", icon: Briefcase, color: "text-rose-500", bg: "bg-rose-100 outline-rose-50" },
-    { id: 3, action: "Banned candidate user 'spambot99' permanently", user: "admin_sarah", time: "3 hours ago", icon: UserX, color: "text-rose-500", bg: "bg-rose-100 outline-rose-50" },
-    { id: 4, action: "System automatic database backup completed", user: "system_cron", time: "12 hours ago", icon: HardDrive, color: "text-blue-500", bg: "bg-blue-100 outline-blue-50" },
-    { id: 5, action: "Modified global application rate limits configuration", user: "admin_chief", time: "1 day ago", icon: Shield, color: "text-amber-500", bg: "bg-amber-100 outline-amber-50" },
-    { id: 6, action: "SuperAdmin logged into the console from new IP", user: "admin_chief", time: "2 days ago", icon: LogIn, color: "text-indigo-500", bg: "bg-indigo-100 outline-indigo-50" }
-  ];
-
+  useTitle("Activity log");
+  const [params, setParams] = useSearchParams();
+  const page = Math.max(1, Number(params.get("page")) || 1);
+  const { data, loading, error, reload } = useLoad(() => api.get("/admin/audit-logs", { params: { page, limit: 50 } }).then((res) => res.data), [page]);
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Audit Logs</h1>
-          <p className="mt-1 text-sm text-slate-500">
-             Cryptographically verified record of all administrative and system events.
-          </p>
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm max-w-4xl">
-         <div className="flex items-center gap-2 mb-8 border-b border-slate-100 pb-4">
-            <Activity className="h-5 w-5 text-indigo-600" />
-            <h2 className="text-lg font-bold text-slate-900">Recent Activity Trace</h2>
-         </div>
-
-         <div className="relative border-l-2 border-slate-100 ml-4 space-y-10 pb-4">
-           {logs.map((log) => {
-             const Icon = log.icon;
-             return (
-               <div key={log.id} className="relative pl-8 sm:pl-12 group transition-all">
-                 {/* Timeline dot */}
-                 <span className={`absolute left-[-17px] top-1 flex h-8 w-8 items-center justify-center rounded-full outline outline-8 ${log.bg}`}>
-                   <Icon className={`h-4 w-4 ${log.color}`} />
-                 </span>
-                 
-                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                   <div>
-                     <h3 className="font-semibold text-slate-900 text-base leading-snug">
-                       {log.action}
-                     </h3>
-                     <div className="mt-1.5 flex items-center gap-2 text-sm">
-                        <span className="font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded text-xs tracking-wide">
-                           {log.user}
-                        </span>
-                        <span className="text-slate-400 text-xs">System Trace ID: {log.id * 8923481}</span>
-                     </div>
-                   </div>
-                   <div className="mt-1 sm:mt-0 whitespace-nowrap text-right text-xs font-bold uppercase tracking-wider text-slate-400">
-                     {log.time}
-                   </div>
-                 </div>
-               </div>
-             );
-           })}
-         </div>
-         
-         <div className="mt-10 flex border-t border-slate-100 pt-6">
-           <button className="w-full rounded-xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 border border-slate-200 border-dashed">
-             Load Historical Logs
-           </button>
-         </div>
-      </div>
-    </div>
+    <>
+      <PageHeader title="Activity log" description="Admin sign-ins and every change made from this panel" />
+      <AdminTable label="activity" rows={data?.logs} loading={loading} error={error} onRetry={reload} empty={{ title: "Nothing recorded yet" }} columns={[
+        { label: "Action", main: true, render: (log) => <><p className="font-medium text-ink">{describeAction(log)}</p>{log.targetId && <p className="text-ink-3">Record {log.targetId}</p>}</> },
+        { label: "Result", render: (log) => <Badge tone={log.success ? "good" : "bad"}>{log.success ? "Done" : "Failed"}</Badge> },
+        { label: "By", render: (log) => log.actorId?.name || "Not signed in" },
+        { label: "Network address", render: (log) => log.ip || "Not recorded" },
+        { label: "Time", className: "whitespace-nowrap", render: (log) => formatDateTime(log.createdAt) },
+      ]} />
+      <div className="mt-6"><Pagination page={page} totalPages={data?.pages} onPageChange={(next) => setParams({ page: String(next) })} /></div>
+    </>
   );
 }

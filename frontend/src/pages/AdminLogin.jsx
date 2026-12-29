@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import GlassCard from "../components/GlassCard.jsx";
 import toast from "react-hot-toast";
 import { api } from "../utils/api.js";
 import { adminPaths } from "../routing/adminPaths.js";
 import { adminLoginFailureMessage, classifyAdminLoginFailure } from "../services/adminLoginDiagnostics.js";
+import AuthShell from "../components/AuthShell.jsx";
+import Logo from "../components/Logo.jsx";
+import { Button, Input } from "../components/ui/index.jsx";
 
 export default function AdminLogin() {
   const nav = useNavigate();
@@ -18,7 +20,7 @@ export default function AdminLogin() {
     try {
       const res = await api.post("/admin-auth/login", { username, password });
       if (res.data.user?.role !== "admin") throw new Error("Admin authentication failed");
-      toast.success("Admin authenticated");
+      toast.success("Signed in as admin");
       nav(adminPaths.base);
     } catch (err) {
       const category = await classifyAdminLoginFailure(err, api.defaults.baseURL);
@@ -36,43 +38,15 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-10">
-      <GlassCard className="p-6">
-        <h2 className="text-xl font-semibold text-[var(--text-main)]">Admin Panel Login</h2>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">
-          This page is separate from regular user login.
-        </p>
-        <form className="mt-4 space-y-3" onSubmit={submit}>
-          <div>
-            <label htmlFor="admin-username" className="text-sm font-medium text-[var(--text-main)]">Username</label>
-            <input
-              id="admin-username"
-              className="input-field mt-1"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="admin-password" className="text-sm font-medium text-[var(--text-main)]">Password</label>
-            <input
-              id="admin-password"
-              className="input-field mt-1"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              type="password"
-              required
-            />
-          </div>
-          <button
-            disabled={busy}
-            className="btn-primary mt-2"
-          >
-            {busy ? "Signing in..." : "Sign in as admin"}
-          </button>
+    <div className="grid min-h-dvh content-center">
+      <div className="page max-w-md"><Logo /></div>
+      <AuthShell title="Admin Panel Login" description="Separate from job seeker and recruiter accounts">
+        <form className="grid gap-5" onSubmit={submit}>
+          <Input id="admin-username" label="Username" autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} />
+          <Input id="admin-password" label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Button type="submit" size="lg" busy={busy}>Sign in as admin</Button>
         </form>
-      </GlassCard>
+      </AuthShell>
     </div>
   );
 }
-

@@ -45,8 +45,8 @@ describe("shared UI", () => {
   });
 
   it.each([
-    ["candidate", "My Applications", "My Jobs"],
-    ["recruiter", "My Jobs", "My Applications"],
+    ["candidate", "My applications", "My jobs"],
+    ["recruiter", "My jobs", "My applications"],
     ["admin", "Settings", "Admin Panel"],
   ])("shows role links for %s", (role, visible, hidden) => {
     globalThis.__testRole = role;

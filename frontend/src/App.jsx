@@ -1,17 +1,18 @@
-import { lazy, Suspense, useEffect, useRef } from "react";
-import { Routes, Route, Navigate, useLocation, useNavigationType } from "react-router-dom";
-import { LayoutGroup, MotionConfig } from "framer-motion";
+import { lazy, Suspense, useEffect } from "react";
+import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 import Navbar from "./components/Navbar.jsx";
+import Footer from "./components/Footer.jsx";
 import ToasterHost from "./components/ToasterHost.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import ChatbotWidget from "./components/ChatbotWidget.jsx";
-import CandidateLayout from "./layouts/CandidateLayout.jsx";
 import AdminLayout from "./layouts/AdminLayout.jsx";
-import MinimalBackground from "./components/MinimalBackground.jsx";
 import AdminProtectedRoute from "./components/AdminProtectedRoute.jsx";
 import { adminPaths } from "./routing/adminPaths.js";
 import { OrbitLoader } from "./components/motion/MotionPrimitives.jsx";
 import RouteMotion from "./components/motion/RouteMotion.jsx";
+import useScrollToLocation from "./hooks/useScrollToLocation.js";
+import useTitle from "./hooks/useTitle.js";
 
 const Home = lazy(() => import("./pages/Home.jsx"));
 const Login = lazy(() => import("./pages/Login.jsx"));
@@ -20,7 +21,6 @@ const AdminLogin = lazy(() => import("./pages/AdminLogin.jsx"));
 const Jobs = lazy(() => import("./pages/Jobs.jsx"));
 const JobDetails = lazy(() => import("./pages/JobDetails.jsx"));
 const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
-const CandidateProfile = lazy(() => import("./pages/CandidateProfile.jsx"));
 const Profile = lazy(() => import("./pages/Profile.jsx"));
 const CandidateApplications = lazy(() => import("./pages/CandidateApplications.jsx"));
 const CandidateSavedJobs = lazy(() => import("./pages/CandidateSavedJobs.jsx"));
@@ -39,25 +39,32 @@ const AdminAnalyticsPage = lazy(() => import("./pages/AdminAnalyticsPage.jsx"));
 const AdminModeration = lazy(() => import("./pages/AdminModeration.jsx"));
 const AdminSettings = lazy(() => import("./pages/AdminSettings.jsx"));
 const AdminCompanies = lazy(() => import("./pages/AdminCompanies.jsx"));
-const AdminNotifications = lazy(() => import("./pages/AdminNotifications.jsx"));
 const AdminActivityLogs = lazy(() => import("./pages/AdminActivityLogs.jsx"));
 
+const RECRUITER_ROLES = ["recruiter", "admin"];
+const PUBLIC_PAGE = /^\/(?:$|login$|register$|jobs(?:\/|$))/;
+
 function NotFound() {
-  return <div className="mx-auto max-w-xl px-4 py-24 text-center"><h1 className="text-3xl font-bold text-slate-900">Page not found</h1><p className="mt-3 text-slate-600">That link may have moved. Browse open roles to get back on track.</p><a href="/jobs" className="btn-primary mx-auto mt-6 max-w-xs">Browse jobs</a></div>;
+  useTitle("Page not found");
+  return (
+    <div className="page py-20">
+      <h1 className="text-title">Page not found</h1>
+      <p className="mt-2 max-w-md text-ink-2">The link may be old, or the job may have been taken down.</p>
+      <Link to="/jobs" className="btn btn-primary mt-6">Find jobs</Link>
+    </div>
+  );
 }
 
 function PageFallback() {
-  return (
-    <div className="flex min-h-[50vh] items-center justify-center px-4">
-      <div className="grid justify-items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] px-10 py-8 text-sm font-medium text-[var(--text-muted)] shadow-card"><OrbitLoader label="Loading page" />Loading…</div>
-    </div>
-  );
+  return <div className="grid min-h-[60vh] place-items-center text-accent"><OrbitLoader label="Loading page" size={28} /></div>;
 }
 
 export default function App() {
   const location = useLocation();
   const navigationType = useNavigationType();
   const isAdmin = Boolean(adminPaths.base && (location.pathname === adminPaths.base || location.pathname.startsWith(`${adminPaths.base}/`)));
+
+  useScrollToLocation();
 
   useEffect(() => {
     if (!isAdmin) return undefined;
@@ -72,14 +79,12 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="app-shell-bg min-h-screen">
-      <MinimalBackground>
-        {!isAdmin && <Navbar />}
-        <ToasterHost />
-        {!isAdmin && location.pathname !== "/" && <ChatbotWidget />}
-        <main id="main-content" className="outline-none" tabIndex={-1}>
+    <div className="flex min-h-screen flex-col">
+      {!isAdmin && <Navbar />}
+      <ToasterHost />
+      {!isAdmin && location.pathname !== "/" && <ChatbotWidget />}
+      <main id="main-content" className="flex-1 outline-none" tabIndex={-1}>
           <Suspense fallback={<PageFallback />}>
-            <LayoutGroup id="talent-orbit-route">
             <RouteMotion routeKey={location.pathname} navigationType={navigationType}>
             <Routes location={location}>
               <Route path="/" element={<Home />} />
@@ -110,11 +115,11 @@ export default function App() {
                 path="/candidate"
                 element={
                   <ProtectedRoute roles={["candidate"]}>
-                    <CandidateLayout />
+                    <Outlet />
                   </ProtectedRoute>
                 }
               >
-                <Route index element={<CandidateProfile />} />
+                <Route index element={<Navigate to="/profile" replace />} />
                 <Route path="applications" element={<CandidateApplications />} />
                 <Route path="saved-jobs" element={<CandidateSavedJobs />} />
                 <Route path="notifications" element={<CandidateNotifications />} />
@@ -123,7 +128,7 @@ export default function App() {
               <Route
                 path="/recruiter/jobs"
                 element={
-                  <ProtectedRoute roles={["recruiter", "admin"]}>
+                  <ProtectedRoute roles={RECRUITER_ROLES}>
                     <RecruiterJobs />
                   </ProtectedRoute>
                 }
@@ -131,7 +136,7 @@ export default function App() {
               <Route
                 path="/recruiter/jobs/new"
                 element={
-                  <ProtectedRoute roles={["recruiter", "admin"]}>
+                  <ProtectedRoute roles={RECRUITER_ROLES}>
                     <RecruiterJobForm />
                   </ProtectedRoute>
                 }
@@ -139,7 +144,7 @@ export default function App() {
               <Route
                 path="/recruiter/jobs/:id/edit"
                 element={
-                  <ProtectedRoute roles={["recruiter", "admin"]}>
+                  <ProtectedRoute roles={RECRUITER_ROLES}>
                     <RecruiterJobForm />
                   </ProtectedRoute>
                 }
@@ -147,7 +152,7 @@ export default function App() {
               <Route
                 path="/recruiter/jobs/:jobId/applicants"
                 element={
-                  <ProtectedRoute roles={["recruiter", "admin"]}>
+                  <ProtectedRoute roles={RECRUITER_ROLES}>
                     <RecruiterApplicants />
                   </ProtectedRoute>
                 }
@@ -164,7 +169,6 @@ export default function App() {
                 <Route path="feedback" element={<AdminFeedback />} />
                 <Route path="reports" element={<AdminReports />} />
                 <Route path="analytics" element={<AdminAnalyticsPage />} />
-                <Route path="notifications" element={<AdminNotifications />} />
                 <Route path="activity-logs" element={<AdminActivityLogs />} />
                 <Route path="settings" element={<AdminSettings />} />
               </Route>}
@@ -172,10 +176,9 @@ export default function App() {
               <Route path="*" element={<NotFound />} />
             </Routes>
             </RouteMotion>
-            </LayoutGroup>
           </Suspense>
-        </main>
-      </MinimalBackground>
+      </main>
+      {PUBLIC_PAGE.test(location.pathname) && <Footer />}
     </div>
     </MotionConfig>
   );

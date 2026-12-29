@@ -1,2 +1,14 @@
+import { Link } from "react-router-dom";
 import { Button } from "./index.jsx";
-export default function EmptyState({ title = "Nothing here yet", description, actionLabel, onAction }) { return <section className="rounded-2xl border border-dashed border-slate-300 bg-white/70 px-6 py-10 text-center"><h2 className="text-lg font-semibold text-slate-900">{title}</h2>{description && <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600">{description}</p>}{actionLabel && <Button className="mt-5" onClick={onAction}>{actionLabel}</Button>}</section>; }
+
+/** Says what will appear here and offers the one step that fills it. */
+export default function EmptyState({ title = "Nothing here yet", description, actionLabel, onAction, to }) {
+  return (
+    <section className="flex flex-col items-start gap-1 px-6 py-10">
+      <h2 className="text-section text-ink">{title}</h2>
+      {description && <p className="max-w-lg text-ink-2">{description}</p>}
+      {actionLabel && to && <Link to={to} className="btn btn-secondary mt-4">{actionLabel}</Link>}
+      {actionLabel && !to && <Button variant="secondary" className="mt-4" onClick={onAction}>{actionLabel}</Button>}
+    </section>
+  );
+}

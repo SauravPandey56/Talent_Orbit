@@ -1,144 +1,105 @@
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import GlassCard from "../components/GlassCard.jsx";
-import { api } from "../utils/api.js";
-import toast from "react-hot-toast";
-import { openResume } from "../services/fileService.js";
-import EmptyState from "../components/ui/EmptyState.jsx";
-import { Skeleton } from "../components/ui/index.jsx";
+import { useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Search } from "lucide-react";
+import { api, apiErrorMessage } from "../utils/api.js";
+import { formatDate, plural, statusLabel } from "../utils/format.js";
+import useLoad from "../hooks/useLoad.js";
+import useTitle from "../hooks/useTitle.js";
+import StageTrack, { STAGES } from "../components/applications/StageTrack.jsx";
+import StatusBadge from "../components/applications/StatusBadge.jsx";
+import ApplicantSheet, { matchedSkills } from "../components/recruiter/ApplicantSheet.jsx";
 import Avatar from "../components/ui/Avatar.jsx";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import Tabs from "../components/ui/Tabs.jsx";
+import { ErrorState, ListSkeleton, PageHeader } from "../components/ui/index.jsx";
 
-const STATUS_OPTIONS = [
-  { value: "applied", label: "Applied" },
-  { value: "under_review", label: "Under review" },
-  { value: "shortlisted", label: "Shortlisted" },
-  { value: "interview", label: "Interview" },
-  { value: "rejected", label: "Rejected" },
-  { value: "selected", label: "Selected" },
-];
-
-const badge = (status) => {
-  const map = {
-    applied: "bg-sky-500/15 text-sky-200 border-sky-500/30",
-    under_review: "bg-slate-500/15 text-slate-200 border-slate-500/30",
-    shortlisted: "bg-emerald-500/15 text-emerald-200 border-emerald-500/30",
-    interview: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    rejected: "bg-rose-500/15 text-rose-200 border-rose-500/30",
-    selected: "bg-emerald-600/20 text-emerald-100 border-emerald-500/40",
-    withdrawn: "bg-slate-500/15 text-slate-200 border-slate-500/30",
-  };
-  return (
-    <span className={`rounded-full border px-2 py-0.5 text-xs ${map[status] || "border-white/10 bg-white/5"}`}>
-      {(status || "").replaceAll("_", " ")}
-    </span>
-  );
-};
+const isClosed = (item) => !STAGES.includes(item.status);
 
 export default function RecruiterApplicants() {
   const { jobId } = useParams();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState(null);
-  const [loadError, setLoadError] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [view, setView] = useState("all");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("newest");
+  const { data: job } = useLoad(() => api.get(`/jobs/${jobId}`).then((res) => res.data.job).catch(() => null), [jobId]);
+  const { data: items, loading, error, reload, setData } = useLoad(() => api.get(`/applications/job/${jobId}`).then((res) => res.data.applications || []), [jobId]);
+  useTitle(job ? `Applicants for ${job.title}` : "Applicants");
 
-  const load = () => {
-    setLoading(true);
-    setLoadError(false);
-    api
-      .get(`/applications/job/${jobId}`)
-      .then((res) => setItems(res.data.applications || []))
-      .catch(() => setLoadError(true))
-      .finally(() => setLoading(false));
-  };
+  const all = items || [];
+  const required = job?.requiredSkills || [];
+  const tabs = [
+    { value: "all", label: "All", count: all.length },
+    ...STAGES.map((stage) => ({ value: stage, label: statusLabel(stage), count: all.filter((item) => item.status === stage).length })),
+    { value: "closed", label: "Closed", count: all.filter(isClosed).length },
+  ];
+  const term = search.trim().toLowerCase();
+  const shown = all
+    .filter((item) => view === "all" || (view === "closed" ? isClosed(item) : item.status === view))
+    .filter((item) => !term || [item.candidateId?.name, item.candidateId?.email, item.candidateId?.qualification, ...(item.candidateId?.skills || [])].some((value) => String(value || "").toLowerCase().includes(term)));
+  if (sort === "skills") shown.sort((a, b) => matchedSkills(b, required).length - matchedSkills(a, required).length);
 
-  useEffect(() => {
-    if (!jobId) return;
-    load();
-  }, [jobId]);
-
-  const setStatus = async (id, status) => {
-    setBusyId(id);
-    try {
-      await api.put(`/applications/${id}/status`, { status });
-      toast.success("Status updated");
-      load();
-    } catch (e) {
-      toast.error(e?.response?.data?.message || "Could not update status");
-    } finally {
-      setBusyId(null);
-    }
-  };
+  const openId = params.get("application");
+  const selected = all.find((item) => item._id === openId) || null;
+  const open = (item) => setParams(item ? { application: item._id } : {}, { replace: true });
+  const position = selected ? shown.findIndex((item) => item._id === selected._id) : -1;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-4 py-8">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-semibold">Applicants</h2>
-        <Link
-          to="/recruiter/jobs"
-          className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm hover:bg-white/10"
-        >
-          Back
-        </Link>
-      </div>
-      {loading ? (
-        <div className="grid gap-3">{[1, 2, 3].map((n) => <Skeleton key={n} className="h-32 w-full" />)}</div>
-      ) : loadError ? (
-        <GlassCard className="p-6 text-center" role="alert">Could not load applicants. <button className="btn-secondary ml-3" onClick={load}>Retry</button></GlassCard>
-      ) : items.length === 0 ? (
-        <EmptyState title="No applicants yet" description="Applicants will appear here when candidates apply to this job." actionLabel="Back to jobs" onAction={() => { window.location.href = "/recruiter/jobs"; }} />
-      ) : (
-        <div className="grid gap-3">
-          {items.map((a) => {
-            const resumeFileId = a.resumeFileId || a.candidateId?.resume?.fileId;
-            return (
-              <GlassCard key={a._id} className="p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-3"><Avatar name={a.candidateId?.name} fileId={a.candidateId?.avatarFileId} /><div><div className="font-medium">{a.candidateId?.name || "Candidate"}</div><div className="text-xs text-slate-600">{a.candidateId?.email}</div></div></div>
-                    <div className="mt-2 text-xs text-slate-300">
-                      Skills: {(a.candidateId?.skills || []).join(", ") || "-"}
-                    </div>
-                    <div className="mt-1 text-xs text-slate-300">
-                      Qualification: {a.candidateId?.qualification || "-"}
-                    </div>
-                    <div className="mt-2">
-                      {resumeFileId ? (
-                        <button
-                          className="text-sm text-sky-400 hover:text-sky-300"
-                          onClick={() => openResume(resumeFileId).catch((e) => toast.error(e?.response?.data?.message || e.message))}
-                        >
-                          Download resume
-                        </button>
-                      ) : (
-                        <span className="text-sm text-slate-300">No resume</span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    {badge(a.status)}
-                    <label className="sr-only" htmlFor={`status-${a._id}`}>
-                      Update status for {a.candidateId?.name || "candidate"}
-                    </label>
-                    <select
-                      id={`status-${a._id}`}
-                      disabled={busyId === a._id || ["withdrawn", "job_closed"].includes(a.status)}
-                      value={a.status || "applied"}
-                      onChange={(e) => setStatus(a._id, e.target.value)}
-                      className="rounded-xl border border-white/15 bg-slate-950/40 px-3 py-2 text-sm text-slate-100 outline-none ring-primary/30 focus:ring-2 disabled:opacity-50"
-                    >
-                      {STATUS_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </GlassCard>
-            );
-          })}
-        </div>
+    <div className="page py-6 sm:py-8">
+      <Link to="/recruiter/jobs" className="btn btn-ghost btn-sm -ml-3 mb-4"><ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />My jobs</Link>
+      <PageHeader title={job?.title || "Applicants"} description={items ? `${plural(all.length, "applicant")}${required.length ? `. Looking for ${required.join(", ")}` : ""}` : undefined} />
+      {all.length > 0 && (
+        <>
+          <Tabs label="Stage" value={view} onChange={setView} tabs={tabs} />
+          <div className="my-4 flex flex-wrap gap-3">
+            <div className="relative min-w-0 flex-1 basis-56 sm:max-w-sm">
+              <Search size={16} strokeWidth={1.5} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
+              <input type="search" aria-label="Search applicants by name, email or skill" placeholder="Name, email or skill" className="field pl-9" value={search} onChange={(event) => setSearch(event.target.value)} />
+            </div>
+            {required.length > 0 && <select aria-label="Sort applicants" value={sort} onChange={(event) => setSort(event.target.value)} className="field w-auto"><option value="newest">Newest first</option><option value="skills">Most matching skills</option></select>}
+          </div>
+        </>
       )}
+      <div className="panel overflow-hidden">
+        {loading && !items ? <ListSkeleton label="Loading applicants" />
+          : error ? <ErrorState title="Applicants could not be loaded" description={apiErrorMessage(error)} onRetry={reload} />
+            : !all.length ? <EmptyState title="No applicants yet" description="They appear here as soon as someone applies." actionLabel="Back to my jobs" to="/recruiter/jobs" />
+              : !shown.length ? <EmptyState title="No applicants match" description="Try another stage or a shorter search." actionLabel="Show all applicants" onAction={() => { setView("all"); setSearch(""); }} />
+                : (
+                  <table className="data-table">
+                    <thead><tr><th scope="col">Candidate</th>{required.length > 0 && <th scope="col">Skills matched</th>}<th scope="col">Stage</th><th scope="col">Applied</th></tr></thead>
+                    <tbody>
+                      {shown.map((item) => {
+                        const matched = matchedSkills(item, required);
+                        return (
+                          <tr key={item._id} className="relative">
+                            <td className="cell-main">
+                              <div className="flex items-center gap-3">
+                                <Avatar name={item.candidateId?.name} fileId={item.candidateId?.avatarFileId} />
+                                <div className="min-w-0">
+                                  <button type="button" onClick={() => open(item)} className="text-left font-medium text-ink after:absolute after:inset-0 hover:text-accent">{item.candidateId?.name || "Deleted account"}</button>
+                                  <p className="truncate text-ink-3">{item.candidateId?.qualification || item.candidateId?.email}</p>
+                                </div>
+                              </div>
+                            </td>
+                            {required.length > 0 && <td data-label="Skills matched"><span className="tabular">{matched.length} of {required.length}</span></td>}
+                            <td data-label="Stage"><span className="inline-flex flex-wrap items-center justify-end gap-x-4 gap-y-1 md:justify-start"><StageTrack compact status={item.status} history={item.statusHistory} /><StatusBadge status={item.status} /></span></td>
+                            <td data-label="Applied" className="whitespace-nowrap">{formatDate(item.appliedDate)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
+      </div>
+      <ApplicantSheet
+        application={selected}
+        required={required}
+        onClose={() => open(null)}
+        onPrevious={position > 0 ? () => open(shown[position - 1]) : undefined}
+        onNext={position >= 0 && position < shown.length - 1 ? () => open(shown[position + 1]) : undefined}
+        onReload={reload}
+        onUpdated={(updated) => setData((current) => current.map((item) => (item._id === updated._id ? { ...item, status: updated.status, statusHistory: updated.statusHistory } : item)))}
+      />
     </div>
   );
 }

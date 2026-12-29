@@ -1,279 +1,170 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, MapPin, Monitor, PenTool, Layout, Database, TrendingUp, Megaphone, Banknote, Users, ArrowRight, CheckCircle, Smartphone, Globe, Code } from "lucide-react";
-import toast from "react-hot-toast";
+import { MapPin, Search } from "lucide-react";
 import { api } from "../utils/api.js";
 import { useAuth } from "../state/AuthContext.jsx";
-import Footer from "../components/Footer.jsx";
-import { MaskRise, MarkerHighlight, RotatingWord } from "../components/motion/MotionPrimitives.jsx";
+import useLoad from "../hooks/useLoad.js";
+import useSavedJobs from "../hooks/useSavedJobs.js";
+import { plural } from "../utils/format.js";
+import Avatar from "../components/ui/Avatar.jsx";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import { ErrorState, ListSkeleton } from "../components/ui/index.jsx";
+import JobCard from "../components/jobs/JobCard.jsx";
+import HeroPlate from "../components/home/HeroPlate.jsx";
+import MatchSection from "../components/home/MatchSection.jsx";
+import ContactSection from "../components/home/ContactSection.jsx";
 
-const CATEGORIES = [
-  { name: "Engineering", icon: Monitor }, { name: "Design", icon: PenTool },
-  { name: "Product", icon: Layout }, { name: "Data", icon: Database },
-  { name: "Sales", icon: TrendingUp }, { name: "Marketing", icon: Megaphone },
-  { name: "Finance", icon: Banknote }, { name: "Human Resources", icon: Users },
+const VIEWS = [
+  { label: "All", test: () => true, query: "" },
+  { label: "Remote", test: (job) => job.workMode === "remote", query: "?workMode=remote" },
+  { label: "Full-time", test: (job) => job.jobType === "full-time", query: "?jobType=full-time" },
+  { label: "Part-time", test: (job) => job.jobType === "part-time", query: "?jobType=part-time" },
+  { label: "Internship", test: (job) => job.jobType === "internship", query: "?jobType=internship" },
 ];
 
-// Removed GLOBAL_COMPANIES, LARGE_COMPANY_LIST, TRUSTED_COMPANIES
-
-function formatSalary(job) {
-  if (!job?.salaryMax && !job?.salaryMin) return "Competitive Salary";
-  const min = Number(job.salaryMin) || 0;
-  const max = Number(job.salaryMax) || 0;
-  if (min && max) return `₹${(min / 1000).toFixed(0)}k – ₹${(max / 1000).toFixed(0)}k`;
-  if (max) return `Up to ₹${(max / 1000).toFixed(0)}k`;
-  return "Competitive";
+function groupCompanies(jobs) {
+  const companies = new Map();
+  for (const job of jobs) {
+    const { _id: id, company } = job.recruiterId || {};
+    if (!id || !company?.name) continue;
+    const entry = companies.get(id) || { id, ...company, count: 0 };
+    entry.count += 1;
+    companies.set(id, entry);
+  }
+  return [...companies.values()].sort((a, b) => b.count - a.count).slice(0, 8);
 }
 
-export default function Home() {
-  const { isAuthed, user } = useAuth();
-  const nav = useNavigate();
-  
-  // Data
-  const [featuredJobs, setFeaturedJobs] = useState([]);
-  const [jobFilter, setJobFilter] = useState("All");
-  
-  // Form states
-  const [heroQuery, setHeroQuery] = useState("");
-  const [heroLocation, setHeroLocation] = useState("");
+function groupCategories(jobs) {
+  const counts = new Map();
+  for (const { category } of jobs) if (category) counts.set(category, (counts.get(category) || 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 10);
+}
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await api.get("/jobs", { params: { limit: 12, page: 1 } });
-        setFeaturedJobs(res.data.items || []);
-      } catch {
-        /* silent catch */
-      }
-    };
-    load();
-  }, []);
-
-  const submitHeroSearch = (e) => {
-    e.preventDefault();
-    const q = heroQuery.trim();
-    const loc = heroLocation.trim();
+function HeroSearch() {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const [location, setLocation] = useState("");
+  const submit = (event) => {
+    event.preventDefault();
     const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    if (loc) params.set("location", loc);
-    nav(params.toString() ? `/jobs?${params.toString()}` : "/jobs");
+    if (query.trim()) params.set("q", query.trim());
+    if (location.trim()) params.set("location", location.trim());
+    navigate(params.size ? `/jobs?${params}` : "/jobs");
   };
-
-  const submitFeedback = async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    try {
-      await api.post("/feedback", {
-        name: fd.get("name"),
-        email: fd.get("email"),
-        message: fd.get("message")
-      });
-      toast.success("Message sent successfully. We'll be in touch!");
-      e.currentTarget.reset();
-    } catch(err) {
-      toast.error(err?.response?.data?.message || "Failed to send message");
-    }
-  };
-
-  const displayedJobs = useMemo(() => {
-    let jobs = featuredJobs;
-    if(jobFilter === "Remote") jobs = jobs.filter(j => (j.location || "").toLowerCase().includes("remote"));
-    if(jobFilter === "Full-time") jobs = jobs.filter(j => (j.jobType || "").toLowerCase().includes("full-time"));
-    return jobs.slice(0, 6);
-  }, [featuredJobs, jobFilter]);
-
+  const input = "h-12 w-full border-0 bg-transparent pl-10 pr-3 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-0";
   return (
-    <div className="min-h-screen selection:bg-indigo-100 selection:text-indigo-900">
-      
-      {/* 1. HERO SECTION */}
-      <section className="relative overflow-hidden bg-transparent pt-16 pb-24 lg:pt-28 lg:pb-32 border-b border-slate-200">
-
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            {/* Left side */}
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-sm font-semibold mb-6 border border-indigo-100">
-                <Globe className="h-4 w-4" /> <MarkerHighlight>The #1 Platform for Top Talent</MarkerHighlight>
-              </span>
-              <h1 className="hero-heading text-5xl lg:text-6xl font-bold text-[var(--text-main)] tracking-tight leading-[1.1] mb-6">
-                <MaskRise>Find Your <span className="text-[var(--color-emerald)]"><RotatingWord words={["Next Role", "Career Path", "New Job"]} /></span></MaskRise>
-              </h1>
-              <p className="text-lg text-[var(--text-muted)] mb-10 leading-relaxed font-medium">
-                Search open roles, apply with your profile, and track each application from your dashboard.
-              </p>
-
-              <form onSubmit={submitHeroSearch} className="bg-[var(--card-bg)] p-3 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-[var(--border-subtle)] flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1 flex items-center">
-                   <Search className="absolute left-4 h-5 w-5 text-slate-400" />
-                   <input 
-                     type="text" 
-                     className="w-full bg-transparent pl-12 pr-4 py-3 outline-none text-[var(--text-main)] placeholder:text-slate-400 font-medium" 
-                     placeholder="Job title, skill, or keyword"
-                     value={heroQuery}
-                     onChange={(e) => setHeroQuery(e.target.value)}
-                   />
-                </div>
-                <div className="hidden sm:block w-px bg-slate-200 my-2"></div>
-                <div className="relative flex-1 flex items-center">
-                   <MapPin className="absolute left-4 h-5 w-5 text-slate-400" />
-                   <input 
-                     type="text" 
-                     className="w-full bg-transparent pl-12 pr-4 py-3 outline-none text-[var(--text-main)] placeholder:text-slate-400 font-medium" 
-                     placeholder="City, state, or Remote"
-                     value={heroLocation}
-                     onChange={(e) => setHeroLocation(e.target.value)}
-                   />
-                </div>
-                <button type="submit" className="bg-indigo-600 text-white rounded-xl px-8 py-3 font-semibold hover:bg-indigo-700 transition-colors shadow-sm">
-                   Search
-                </button>
-              </form>
-
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                 <span className="text-sm font-semibold text-[var(--text-muted)]">Popular Searches:</span>
-                 {["Software Engineer", "Frontend Developer", "Data Analyst", "UI Designer"].map(tag => (
-                    <button key={tag} onClick={() => nav(`/jobs?q=${encodeURIComponent(tag)}`)} className="px-4 py-1.5 rounded-full bg-[var(--card-bg)] border border-[var(--border-subtle)] text-sm font-medium text-[var(--text-main)] hover:border-indigo-500 hover:text-indigo-600 transition-colors shadow-sm">
-                       {tag}
-                    </button>
-                 ))}
-              </div>
-            </div>
-
-            <div className="hidden lg:block max-w-sm border-l border-[var(--border-subtle)] pl-8">
-              <h2 className="text-xl font-semibold text-[var(--text-main)]">For candidates and hiring teams</h2>
-              <p className="mt-3 leading-relaxed text-[var(--text-muted)]">Search current openings, apply with your profile, and follow each application from your dashboard.</p>
-              <Link to="/register" className="mt-5 inline-flex font-semibold text-[var(--color-emerald)] hover:underline">Create an account <ArrowRight className="ml-2 h-4 w-4" /></Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* TRUST SECTION REMOVED */}
-
-      {/* 3. HOW IT WORKS */}
-      <section className="py-24 bg-transparent border-t border-[var(--border-subtle)]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-           <div className="text-center max-w-2xl mx-auto mb-16">
-              <h2 className="text-3xl font-extrabold text-[var(--text-main)] sm:text-4xl">How TalentOrbit Works</h2>
-              <p className="mt-4 text-lg text-[var(--text-muted)]">Three simple steps to connect with your next big opportunity.</p>
-           </div>
-           <div className="grid items-stretch gap-6 md:grid-cols-3">
-              {[
-                { title: "Create your account", desc: "Sign up as a candidate or recruiter and complete your profile with a resume.", icon: Code },
-                { title: "Find jobs", desc: "Search by role, location and skills, and filter by salary and experience.", icon: Smartphone },
-                { title: "Apply and track", desc: "Apply with your resume and follow the status of every application in your dashboard.", icon: CheckCircle }
-              ].map((card) => {
-                 const Icon = card.icon;
-                 return (
-                   <div key={card.title} className="h-full rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] p-7 shadow-sm">
-                      <div className="flex h-full flex-col items-start">
-                         <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--color-emerald)]/10">
-                            <Icon className="h-6 w-6 text-[var(--color-emerald)]" aria-hidden="true" />
-                         </div>
-                         <h3 className="mb-3 text-xl font-bold text-[var(--text-main)]">{card.title}</h3>
-                         <p className="text-[var(--text-muted)] leading-relaxed">{card.desc}</p>
-                      </div>
-                   </div>
-                 )
-              })}
-           </div>
-        </div>
-      </section>
-
-      {/* 4. POPULAR JOB CATEGORIES */}
-      <section className="py-24 bg-transparent border-y border-[var(--border-subtle)]">
-         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-12 gap-4">
-               <div>
-                 <h2 className="text-3xl font-extrabold text-[var(--text-main)] sm:text-4xl">Popular Categories</h2>
-                 <p className="mt-4 text-lg text-[var(--text-muted)]">Explore openings grouped by what teams are hiring for.</p>
-               </div>
-               <Link to="/jobs" className="text-indigo-600 font-bold hover:text-indigo-800 flex items-center gap-2 transition-colors">
-                  View all categories <ArrowRight className="h-4 w-4" />
-               </Link>
-            </div>
-            
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-                {CATEGORIES.map(cat => {
-                   const Icon = cat.icon;
-                   return (
-                     <Link key={cat.name} to={`/jobs?category=${encodeURIComponent(cat.name)}`} className="home-card flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] p-6">
-                        <Icon className="mb-4 h-8 w-8 text-[var(--color-emerald)]" />
-                        <h3 className="text-lg font-bold text-[var(--text-main)]">{cat.name}</h3>
-                        <p className="text-sm font-medium text-[var(--text-muted)] mt-1">Browse jobs in this category</p>
-                     </Link>
-                   )
-                })}
-            </div>
-         </div>
-      </section>
-
-
-      {/* 6. FEATURED JOBS */}
-      <section className="py-24 bg-transparent border-t border-[var(--border-subtle)]">
-         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row justify-between items-center mb-12 gap-6">
-               <div>
-                 <h2 className="text-3xl font-extrabold text-[var(--text-main)] sm:text-4xl">Featured Jobs</h2>
-                 <p className="mt-4 text-lg text-[var(--text-muted)]">Recent openings from registered employers.</p>
-               </div>
-               <div className="flex items-center gap-2 overflow-x-auto pb-2 w-full md:w-auto">
-                 {["All", "Remote", "Full-time", "Internship", "Part-time"].map(f => (
-                   <button 
-                     key={f} 
-                     onClick={() => setJobFilter(f)} 
-                     className={`px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-colors border ${jobFilter === f ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--border-subtle)] border-[var(--border-subtle)]'}`}
-                   >
-                     {f}
-                   </button>
-                 ))}
-               </div>
-            </div>
-
-            <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
-               {displayedJobs.length > 0 ? (
-                  displayedJobs.map(job => (
-                     <article key={job._id} className="py-5 transition-colors hover:border-[var(--color-emerald)]">
-                        <Link to={`/jobs/${job._id}`} className="font-display text-xl font-semibold text-[var(--text-main)] hover:text-[var(--color-emerald)]">{job.title}</Link>
-                        <p className="mt-1 text-sm text-[var(--text-muted)]">{job.recruiterId?.company?.name || "Company details unavailable"} <span aria-hidden="true">·</span> {job.location || "Location not specified"}</p>
-                        <p className="mt-2 text-sm text-[var(--text-main)]">{formatSalary(job)} <span className="px-1 text-[var(--text-muted)]">·</span> <span className="capitalize">{job.jobType || "Type not specified"}</span> <span className="px-1 text-[var(--text-muted)]">·</span> {job.openings ?? 1} openings</p>
-                     </article>
-                  ))
-               ) : (
-                  <div className="py-12 text-center border-y border-[var(--border-subtle)] text-[var(--text-muted)] font-medium">
-                     No jobs matching this filter right now. Check back later!
-                  </div>
-               )}
-            </div>
-
-            <div className="mt-12 text-center">
-               <Link to="/jobs" className="inline-flex items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] px-8 py-3 text-center font-semibold text-[var(--text-main)] transition-colors hover:border-[var(--color-emerald)]">
-                  Load more jobs
-               </Link>
-            </div>
-         </div>
-      </section>
-
-      {/* 7. RECRUITER CTA SECTION */}
-      <section className="border-y border-[var(--border-subtle)] bg-[var(--color-ink)] py-20 text-[var(--color-ivory)] dark:bg-slate-950">
-         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center">
-            <h2 className="mb-6 font-display text-3xl font-semibold sm:text-5xl">Hiring for a role?</h2>
-            <p className="mx-auto mb-10 max-w-2xl text-lg leading-relaxed text-slate-200">
-               Post jobs and review candidate applications from your recruiter dashboard.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-               <Link to={isAuthed ? "/recruiter/jobs/new" : "/register?intent=recruiter"} className="w-full rounded-xl bg-[var(--color-emerald)] px-8 py-4 font-semibold text-white transition-colors hover:bg-[var(--color-emerald-dark)] sm:w-auto">
-                  Post a job
-               </Link>
-               <Link to={isAuthed ? "/dashboard" : "/login"} className="w-full rounded-xl border border-slate-500 px-8 py-4 font-semibold text-white transition-colors hover:border-white sm:w-auto">
-                  Recruiter dashboard
-               </Link>
-            </div>
-         </div>
-      </section>
-
-      <Footer />
-    </div>
+    <form role="search" onSubmit={submit} className="mt-8 grid gap-1 rounded-xl border border-field bg-surface p-1.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30 sm:grid-cols-[1.2fr_1fr_auto] sm:items-center">
+      <div className="relative"><Search size={18} strokeWidth={1.5} aria-hidden="true" className="absolute left-3 top-[15px] text-ink-3" /><input aria-label="Job title, skill or company" placeholder="Title, skill or company" className={input} value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+      <div className="relative border-t border-line sm:border-l sm:border-t-0"><MapPin size={18} strokeWidth={1.5} aria-hidden="true" className="absolute left-3 top-[15px] text-ink-3" /><input aria-label="City" placeholder="City" className={input} value={location} onChange={(event) => setLocation(event.target.value)} /></div>
+      <button type="submit" className="btn btn-primary btn-lg">Search jobs</button>
+    </form>
   );
 }
 
+function RecruiterBand() {
+  const { user } = useAuth();
+  const isRecruiter = user?.role === "recruiter";
+  return (
+    <section className="bg-plate py-16 text-plate-ink sm:py-20">
+      <div className="page grid items-end gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
+        <div>
+          <h2 className="max-w-xl text-[2rem] leading-[1.15] tracking-tight sm:text-[2.75rem]">Hiring? Your applicants see the same path you do</h2>
+          <p className="mt-4 max-w-lg leading-7 text-plate-2">Move someone from review to interview with a note, and they are told straight away. Fewer follow-up emails, and nobody is left guessing.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to={isRecruiter ? "/recruiter/jobs/new" : "/register?intent=recruiter"} className="btn btn-lg bg-plate-accent text-plate-on hover:bg-plate-ink">{isRecruiter ? "Post a job" : "Create a recruiter account"}</Link>
+            {!user && <Link to="/login" className="btn btn-lg border-plate-2/40 text-plate-ink hover:border-plate-2">Sign in</Link>}
+          </div>
+        </div>
+        <ol className="border-t border-plate-2/25 text-sm leading-6">
+          {["Register with your company name and description", "An admin reviews the company before anything goes live", "Post the role, then shortlist, interview or decline from one list"].map((step, index) => (
+            <li key={step} className="flex gap-4 border-b border-plate-2/25 py-4"><span className="tabular text-plate-accent">{index + 1}</span>{step}</li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
+  const { isAuthed } = useAuth();
+  const save = useSavedJobs();
+  const [view, setView] = useState(VIEWS[0]);
+  // One request feeds the listings, the company directory and the category index.
+  const { data, loading, error, reload } = useLoad(() => api.get("/jobs", { params: { limit: 50, page: 1, sort: "newest" } }).then((res) => res.data));
+  const jobs = data?.items || [];
+  const complete = data?.pages <= 1;
+  const companies = useMemo(() => groupCompanies(jobs), [data]);
+  const categories = useMemo(() => groupCategories(jobs), [data]);
+  const views = VIEWS.filter((item) => jobs.some(item.test));
+  const shown = jobs.filter(view.test).slice(0, 6);
+
+  return (
+    <>
+      <section className="border-b border-line">
+        <div className="page grid items-center gap-10 py-10 sm:py-14 lg:min-h-[min(44rem,calc(100dvh-4rem))] lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-14">
+          <div>
+            <h1 className="text-display">See where every application stands</h1>
+            <p className="mt-5 max-w-xl text-lg leading-8 text-ink-2">Search roles from verified recruiters, apply with one resume, and follow each application from sent to decided.</p>
+            <HeroSearch />
+            {!isAuthed && <p className="mt-4 text-sm text-ink-2">Hiring instead? <Link to="/register?intent=recruiter" className="link">Create a recruiter account</Link></p>}
+          </div>
+          <HeroPlate />
+        </div>
+      </section>
+
+      <section className="py-16 sm:py-20">
+        <div className="page">
+          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <h2 className="text-title sm:text-[2rem] sm:leading-10">Latest openings</h2>
+            {views.length > 1 && (
+              <div role="group" aria-label="Filter latest openings" className="flex flex-wrap gap-1">
+                {views.map((item) => <button key={item.label} type="button" aria-pressed={item.label === view.label} onClick={() => setView(item)} className={`btn btn-sm ${item.label === view.label ? "bg-ink text-bg" : "btn-ghost"}`}>{item.label}</button>)}
+              </div>
+            )}
+          </div>
+          <div className="panel mt-6 overflow-hidden">
+            {loading && !data ? <ListSkeleton rows={6} label="Loading jobs" />
+              : error ? <ErrorState title="Openings could not be loaded" onRetry={reload} />
+                : shown.length ? <div className="divide-y divide-line">{shown.map((job) => <JobCard key={job._id} job={job} save={save} headingLevel="h3" />)}</div>
+                  : <EmptyState title="No openings right now" description="New roles appear here as soon as a recruiter publishes them." />}
+          </div>
+          {shown.length > 0 && <Link to={`/jobs${view.query}`} className="btn btn-secondary btn-lg mt-6">{view.query ? `See all ${view.label.toLowerCase()} jobs` : `See all ${data.total} openings`}</Link>}
+        </div>
+      </section>
+
+      {companies.length > 0 && (
+        <section id="companies" className="border-t border-line py-16 sm:py-20">
+          <div className="page grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
+            <div>
+              <h2 className="text-title">Companies hiring now</h2>
+              <ul className="mt-5 border-t border-line">
+                {companies.map((company) => (
+                  <li key={company.id} className="relative flex items-center gap-4 border-b border-line py-4">
+                    <Avatar name={company.name} fileId={company.logoFileId} square size="h-12 w-12" />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-medium"><Link to={`/jobs?q=${encodeURIComponent(company.name)}`} className="after:absolute after:inset-0 hover:text-accent">{company.name}</Link></h3>
+                      {company.description && <p className="line-clamp-2 text-sm text-ink-2">{company.description}</p>}
+                    </div>
+                    <span className="tabular shrink-0 text-sm text-ink-2">{complete ? plural(company.count, "open role") : "View roles"}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h2 className="text-title">Browse by field</h2>
+              <ul className="mt-5 border-t border-line">
+                {categories.map(([name, count]) => (
+                  <li key={name}><Link to={`/jobs?category=${encodeURIComponent(name)}`} className="flex min-h-11 items-center justify-between gap-4 border-b border-line text-ink transition-colors hover:text-accent">{name}{complete && <span className="tabular text-sm text-ink-3">{count}</span>}</Link></li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <MatchSection />
+      <RecruiterBand />
+      <ContactSection />
+    </>
+  );
+}

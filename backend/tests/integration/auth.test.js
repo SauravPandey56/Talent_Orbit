@@ -55,4 +55,12 @@ describe("authentication", () => {
       expect(response.body.user.role).toBe(user.role);
     }
   });
+
+  it("returns the saved profile from /auth/me, so editing it later does not blank fields", async () => {
+    const experience = [{ company: "Acme", title: "Engineer", startDate: new Date("2020-01-01") }];
+    const candidate = await createCandidate({ headline: "Backend engineer", location: "Pune", phone: "12345", expectedSalary: 900000, experience });
+    const response = await request(app).get("/api/auth/me").set(loginAs(candidate));
+    expect(response.body.user).toMatchObject({ headline: "Backend engineer", location: "Pune", phone: "12345", expectedSalary: 900000, experience: [{ company: "Acme", title: "Engineer" }] });
+    expect(response.body.user.passwordHash).toBeUndefined();
+  });
 });

@@ -1,100 +1,51 @@
-import { useId, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import GlassCard from "../components/GlassCard.jsx";
+import { useState } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../state/AuthContext.jsx";
-import {
-  EMAIL_INVALID_MESSAGE,
-  isValidEmail,
-} from "../utils/validation.js";
-
-function apiErrorMessage(err) {
-  const d = err?.response?.data;
-  if (d?.message) return d.message;
-  if (Array.isArray(d?.errors) && d.errors[0]?.msg) return d.errors[0].msg;
-  return "Something went wrong. Please try again.";
-}
+import { apiErrorMessage } from "../utils/api.js";
+import { EMAIL_INVALID_MESSAGE, isValidEmail } from "../utils/validation.js";
+import useTitle from "../hooks/useTitle.js";
+import AuthShell from "../components/AuthShell.jsx";
+import PasswordInput from "../components/ui/PasswordInput.jsx";
+import { Button, Input } from "../components/ui/index.jsx";
 
 export default function Login() {
-  const emailId = useId();
-  const passwordId = useId();
-  const { login } = useAuth();
-  const nav = useNavigate();
-  const loc = useLocation();
+  useTitle("Sign in");
+  const { login, isAuthed } = useAuth();
+  const navigate = useNavigate();
+  const { state } = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
+  const destination = state?.from || "/dashboard";
 
-  const onSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-    if (!isValidEmail(email)) {
-      setError(EMAIL_INVALID_MESSAGE);
-      return;
-    }
+  const submit = async (event) => {
+    event.preventDefault();
+    const next = {};
+    if (!isValidEmail(email)) next.email = EMAIL_INVALID_MESSAGE;
+    if (!password) next.password = "Enter your password.";
+    setErrors(next);
+    if (Object.keys(next).length) return;
     setBusy(true);
     try {
       await login({ email: email.trim(), password });
-      nav(loc.state?.from || "/dashboard");
-    } catch (err) {
-      setError(apiErrorMessage(err));
-    } finally {
+      navigate(destination, { replace: true });
+    } catch (error) {
+      setErrors({ form: apiErrorMessage(error) });
       setBusy(false);
     }
   };
 
+  if (isAuthed && !busy) return <Navigate to={destination} replace />;
+
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
-      <GlassCard className="p-6 sm:p-8">
-        <h1 className="text-h2 text-dark">Welcome back</h1>
-        <p className="mt-2 text-body text-slate-600">Sign in with your work email.</p>
-        <form className="mt-8 space-y-4" onSubmit={onSubmit} noValidate>
-          {error ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-small text-red-800" role="alert">
-              {error}
-            </div>
-          ) : null}
-          <div>
-            <label htmlFor={emailId} className="text-small font-medium text-slate-700">
-              Email
-            </label>
-            <input
-              id={emailId}
-              className="input-field mt-1.5"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor={passwordId} className="text-small font-medium text-slate-700">
-              Password
-            </label>
-            <input
-              id={passwordId}
-              className="input-field mt-1.5"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              type="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              required
-            />
-          </div>
-          <button type="submit" disabled={busy} className="btn-primary">
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-        <p className="mt-8 text-center text-body text-slate-600">
-          No account?{" "}
-          <Link to="/register" className="font-semibold text-primary hover:text-accent hover:underline">
-            Create one
-          </Link>
-        </p>
-      </GlassCard>
-    </div>
+    <AuthShell title="Sign in" footer={<>New to TalentOrbit? <Link to="/register" state={state} className="link">Create an account</Link></>}>
+      <form className="grid gap-5" onSubmit={submit} noValidate>
+        {errors.form && <p role="alert" className="rounded-lg bg-bad-soft px-4 py-3 text-sm text-bad">{errors.form}</p>}
+        <Input name="email" label="Email" type="email" autoComplete="email" value={email} error={errors.email} onChange={(event) => setEmail(event.target.value)} />
+        <PasswordInput name="password" label="Password" autoComplete="current-password" value={password} error={errors.password} onChange={(event) => setPassword(event.target.value)} />
+        <Button type="submit" size="lg" busy={busy}>Sign in</Button>
+      </form>
+    </AuthShell>
   );
 }

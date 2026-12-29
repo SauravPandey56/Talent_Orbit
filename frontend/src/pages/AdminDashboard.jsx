@@ -1,59 +1,59 @@
-import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Activity, Building2, Briefcase, ClipboardList, RefreshCw, ShieldAlert, Users } from "lucide-react";
-import { api } from "../utils/api.js";
-import { adminPaths } from "../routing/adminPaths.js";
-import AdminStatCard from "../components/admin/AdminStatCard.jsx";
+import { ArrowRight } from "lucide-react";
+import WeeklyChart from "../components/admin/WeeklyChart.jsx";
 import SimpleBarChart from "../components/admin/SimpleBarChart.jsx";
+import { ErrorState, PageHeader, Skeleton, StatStrip } from "../components/ui/index.jsx";
+import useLoad from "../hooks/useLoad.js";
+import useTitle from "../hooks/useTitle.js";
+import { adminPaths } from "../routing/adminPaths.js";
+import { api } from "../utils/api.js";
+
+const count = (value) => Number(value || 0).toLocaleString("en-IN");
 
 export default function AdminDashboard() {
-  const [data, setData] = useState(null);
-  const [moderation, setModeration] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  useTitle("Admin dashboard");
+  const { data, error, reload } = useLoad(async () => {
+    const [analytics, queue] = await Promise.all([api.get("/admin/analytics"), api.get("/admin/moderation")]);
+    return { ...analytics.data, queue: queue.data };
+  });
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(false);
-    try {
-      const [analytics, queue] = await Promise.all([api.get("/admin/analytics"), api.get("/admin/moderation")]);
-      setData(analytics.data);
-      setModeration(queue.data);
-    } catch {
-      setData(null);
-      setModeration(null);
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  if (error && !data) return <><PageHeader title="Admin dashboard" /><div className="panel"><ErrorState title="The dashboard could not be loaded" onRetry={reload} /></div></>;
+  if (!data) return <><PageHeader title="Admin dashboard" /><div role="status" aria-label="Loading dashboard" className="grid gap-6"><Skeleton className="h-20 rounded-xl" /><Skeleton className="h-72 rounded-xl" /></div></>;
 
-  useEffect(() => { load(); }, [load]);
-  if (loading) return <div className="p-8 text-[var(--text-muted)]" role="status">Loading admin data…</div>;
-  if (error) return <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--card-bg)] p-6"><p role="alert">Admin data could not be loaded.</p><button className="btn-secondary mt-3" onClick={load}>Retry</button></div>;
+  const { totals = {}, queue, jobsPerWeek, topCompanies = [] } = data;
+  const waiting = [
+    { label: "Recruiters to verify", names: (queue.pendingRecruiters || []).map((item) => item.company?.name || item.name) },
+    { label: "Flagged jobs", names: (queue.flaggedJobs || []).map((item) => item.title) },
+    { label: "Flagged users", names: (queue.flaggedUsers || []).map((item) => item.name) },
+  ].filter((item) => item.names.length);
 
-  const totals = data?.totals || {};
-  const pendingCount = [moderation?.flaggedJobs, moderation?.pendingRecruiters, moderation?.flaggedUsers]
-    .reduce((sum, items) => sum + (Array.isArray(items) ? items.length : 0), 0);
-  const jobsPerWeek = (data?.jobsPerWeek || []).map((row) => ({ label: row.label, value: row.count }));
-
-  return <main className="space-y-8">
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><h1 className="text-3xl font-bold text-[var(--text-main)]">Admin dashboard</h1><p className="mt-2 text-[var(--text-muted)]">Current platform totals and review queues.</p></div>
-      <button className="btn-secondary" onClick={load}><RefreshCw className="mr-2 h-4 w-4" />Refresh</button>
-    </header>
-    <section aria-label="Platform totals" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {Number.isFinite(totals.totalUsers) && <AdminStatCard icon={Users} label="Total users" value={totals.totalUsers} />}
-      {Number.isFinite(totals.totalRecruiters) && <AdminStatCard icon={Building2} label="Recruiters" value={totals.totalRecruiters} />}
-      {Number.isFinite(totals.totalJobsPosted) && <AdminStatCard icon={Briefcase} label="Jobs posted" value={totals.totalJobsPosted} />}
-      {Number.isFinite(totals.totalJobApplications) && <AdminStatCard icon={ClipboardList} label="Applications" value={totals.totalJobApplications} />}
-      {pendingCount > 0 && <AdminStatCard icon={ShieldAlert} label="Items to review" value={pendingCount} />}
-    </section>
-    {jobsPerWeek.length > 0 && <section className="card-surface"><h2 className="mb-4 text-lg font-semibold">Jobs posted by week</h2><div className="h-64"><SimpleBarChart data={jobsPerWeek} fill="var(--color-ink)" /></div></section>}
-    <section className="grid gap-6 lg:grid-cols-2">
-      {data?.topCompanies?.length > 0 && <div className="card-surface"><h2 className="mb-3 text-lg font-semibold">Top hiring companies</h2><div className="divide-y divide-[var(--border-subtle)]">{data.topCompanies.map((company) => <p className="py-3" key={company.company}>{company.company} <span className="text-[var(--text-muted)]">· {company.jobs} jobs</span></p>)}</div></div>}
-      {data?.mostAppliedJobs?.length > 0 && <div className="card-surface"><h2 className="mb-3 text-lg font-semibold">Most applied jobs</h2><div className="divide-y divide-[var(--border-subtle)]">{data.mostAppliedJobs.map((job) => <Link className="flex justify-between gap-4 py-3" key={job.jobId} to={`/jobs/${job.jobId}`}><span>{job.title}</span><span className="text-[var(--text-muted)]">{job.applications} applications</span></Link>)}</div></div>}
-      {pendingCount > 0 && <Link to={`${adminPaths.base}/moderation`} className="card-surface flex items-center gap-3"><Activity aria-hidden /><span>Review moderation queue ({pendingCount})</span></Link>}
-    </section>
-  </main>;
+  return (
+    <>
+      <PageHeader title="Admin dashboard" />
+      <div className="grid grid-cols-1 gap-8">
+        <section aria-labelledby="queue-title">
+          <h2 id="queue-title" className="text-section">Waiting for you</h2>
+          {waiting.length ? (
+            <ul className="mt-3 border-t border-line">
+              {waiting.map(({ label, names }) => (
+                <li key={label} className="relative flex items-center gap-4 border-b border-line py-3.5">
+                  <span className="tabular w-8 text-2xl font-medium leading-none">{names.length}</span>
+                  <span className="min-w-0 flex-1"><Link to={`${adminPaths.base}/moderation`} className="font-medium after:absolute after:inset-0 hover:text-accent">{label}</Link><span className="block truncate text-sm text-ink-2">{names.slice(0, 3).join(", ")}{names.length > 3 && ` and ${names.length - 3} more`}</span></span>
+                  <ArrowRight size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0 text-ink-3" />
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-2 text-ink-2">Nothing needs a decision right now</p>}
+        </section>
+        <StatStrip label="Platform totals" items={[
+          { label: "Users", value: count(totals.totalUsers) }, { label: "Recruiters", value: count(totals.totalRecruiters) }, { label: "Job seekers", value: count(totals.totalJobSeekers) },
+          { label: "Jobs posted", value: count(totals.totalJobsPosted) }, { label: "Applications", value: count(totals.totalJobApplications) },
+        ]} />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-10">
+          <div className="panel p-5 sm:p-6"><WeeklyChart title="Jobs posted" unit="jobs" data={jobsPerWeek} /></div>
+          <SimpleBarChart title="Most open jobs" subtitle="By company" data={topCompanies.map((row) => ({ label: row.company, value: row.jobs }))} emptyLabel="No open jobs yet" />
+        </div>
+      </div>
+    </>
+  );
 }

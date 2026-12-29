@@ -166,4 +166,25 @@ describe("admin authentication boundaries", () => {
     expect(response.headers["cache-control"]).toMatch(/no-store/);
     expect(await mongoose.connection.collection("adminauditlogs").countDocuments()).toBeGreaterThan(initial);
   });
+
+  it("lists the audit log to admins only, newest first and paged", async () => {
+    await createAdmin({ email: "admin@local.jobportal" });
+    // Its own address, because earlier tests use up the sign-in limit.
+    const login = await adminLogin().set("X-Forwarded-For", "203.0.113.80");
+    expect(login.status).toBe(200);
+    const headers = { Authorization: `Bearer ${login.body.token}` };
+    const recruiter = await createRecruiter({ verificationStatus: "pending" });
+    await request(app).patch(`/api/v1/admin/recruiters/${recruiter._id}/verification`).set(headers).send({ status: "approved" });
+
+    const response = await request(app).get("/api/v1/admin/audit-logs?page=1&limit=1").set(headers);
+    expect(response.status).toBe(200);
+    expect(response.body.logs).toHaveLength(1);
+    expect(response.body.logs[0]).toMatchObject({ method: "PATCH" });
+    expect(response.body.logs[0].path).toContain(String(recruiter._id));
+    expect(Object.keys(response.body.logs[0].actorId).sort()).toEqual(["_id", "name"]);
+    expect(response.body.pages).toBeGreaterThan(1);
+
+    expect((await request(app).get("/api/v1/admin/audit-logs")).status).toBe(401);
+    expect((await request(app).get("/api/v1/admin/audit-logs").set(loginAs(await createRecruiter({ verified: true })))).status).toBe(403);
+  });
 });
